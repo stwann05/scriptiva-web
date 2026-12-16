@@ -1,0 +1,117 @@
+/*
+ * Scriptiva — Tailwind CSS v4
+ * Token tema Brand Guideline: warna & huruf didefinisikan sekali di @theme,
+ * lalu dipakai sebagai kelas utilitas (bg-navy, text-royal, font-heading, dst.).
+ */
+@import 'tailwindcss';
+
+/* Huruf self-hosted (variable font) — tanpa request ke Google Fonts */
+@import '@fontsource-variable/montserrat';
+@import '@fontsource-variable/outfit';
+
+/* Sumber kelas yang dipindai Tailwind (hanya kelas terpakai yang dikompilasi) */
+@source '../views';
+@source '../../app/Livewire';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@theme {
+    /* ---- Palet Brand Guideline ---- */
+    --color-navy: #233657;     /* teks utama, header, footer */
+    --color-royal: #012fa7;    /* warna primer, tombol utama */
+    --color-ocean: #066dbc;    /* sekunder, tautan */
+    --color-sky: #00b1ec;      /* aksen, ikon, highlight */
+    --color-mist: #a4c5f2;     /* latar lembut, border */
+    --color-sun: #fdbf0f;      /* CTA / sorotan */
+
+    /* Turunan terang untuk latar bagian */
+    --color-mist-50: #f3f7fd;
+    --color-mist-100: #e6effb;
+
+    /* ---- Tipografi ---- */
+    --font-heading: 'Montserrat Variable', 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Outfit Variable', 'Outfit', ui-sans-serif, system-ui, sans-serif;
+
+    /* ---- Lain-lain ---- */
+    --radius-card: 1.25rem;
+    --shadow-card: 0 10px 30px -12px rgb(35 54 87 / 0.18);
+}
+
+@layer base {
+    html {
+        @apply scroll-smooth;
+    }
+
+    body {
+        @apply bg-white font-sans text-navy antialiased;
+    }
+
+    h1, h2, h3, h4 {
+        @apply font-heading font-bold tracking-tight text-navy;
+    }
+
+    a {
+        @apply transition-colors;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+/* Komponen kelas (didefinisikan dengan @utility agar bisa di-@apply & mendukung varian) */
+@utility container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-heading text-sm font-semibold transition focus:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+    @apply btn bg-royal text-white hover:bg-ocean focus-visible:ring-sky/40;
+}
+
+@utility btn-accent {
+    @apply btn bg-sun text-navy hover:brightness-95 focus-visible:ring-sun/40;
+}
+
+@utility btn-outline {
+    @apply btn border border-mist text-royal hover:border-royal hover:bg-mist-50;
+}
+
+@utility card {
+    @apply rounded-[var(--radius-card)] border border-mist/50 bg-white p-6 shadow-[var(--shadow-card)];
+}
+
+@utility eyebrow {
+    @apply font-heading text-xs font-semibold tracking-[0.2em] text-ocean uppercase;
+}
+
+@utility form-label {
+    @apply mb-1.5 block text-sm font-medium text-navy;
+}
+
+@utility form-input {
+    @apply block w-full rounded-xl border border-mist bg-white px-4 py-2.5 text-navy placeholder:text-navy/40 focus:border-royal focus:ring-4 focus:ring-sky/20 focus:outline-none;
+}
+
+@utility form-error {
+    @apply mt-1 text-sm text-red-600;
+}
+
+/* Konten artikel (pengganti plugin typography) */
+@utility prose-scriptiva {
+    @apply max-w-none text-lg leading-relaxed text-navy/85;
+
+    & h2 { @apply mt-10 mb-4 text-2xl; }
+    & h3 { @apply mt-8 mb-3 text-xl; }
+    & p { @apply mb-5; }
+    & a { @apply font-medium text-ocean underline underline-offset-4 hover:text-royal; }
+    & ul { @apply mb-5 list-disc space-y-2 pl-6; }
+    & ol { @apply mb-5 list-decimal space-y-2 pl-6; }
+    & blockquote { @apply my-6 border-l-4 border-sky bg-mist-50 px-5 py-3 italic; }
+    & table { @apply my-6 w-full text-left text-base; }
+    & th { @apply border-b-2 border-mist px-3 py-2 font-heading; }
+    & td { @apply border-b border-mist/60 px-3 py-2; }
+    & code { @apply rounded bg-mist-100 px-1.5 py-0.5 text-[0.9em]; }
+}
