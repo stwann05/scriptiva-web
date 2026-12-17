@@ -19,17 +19,31 @@ class AuthController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        $identity = trim($credentials['email']);
+        if (!str_contains($identity, '@')) {
+            unset($credentials['email']);
+            $credentials['username'] = strtolower($identity);
+        } else {
+            $credentials['email'] = $identity;
+        }
+
+        if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'email' => 'Email atau password salah.',
+                'email' => 'Email, username, atau kata sandi salah.',
             ]);
         }
 
         $request->session()->regenerate();
+        $request->session()->put('admin_version', $request->user()->access_version);
+        \App\Http\Middleware\AdminAccess::record($request->user()->id, 'Login');
+        if ($request->user()->role === 'telemarketing') {
+            $request->session()->forget('url.intended');
+            return redirect()->route('admin.dashboard');
+        }
 
         return redirect()->intended(route('admin.dashboard'));
     }

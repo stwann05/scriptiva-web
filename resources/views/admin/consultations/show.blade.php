@@ -52,8 +52,11 @@
             </form>
 
             <div class="card">
+@if (auth()->user()->role !== 'telemarketing')
                 <x-admin.delete-button :action="route('admin.consultations.destroy', $consultation)" label="Hapus konsultasi ini" confirm="Hapus data konsultasi ini secara permanen?" />
+@endif
             </div>
         </div>
     </div>
+    @include('admin.consultations.contact-tools')
 </x-admin.layout>

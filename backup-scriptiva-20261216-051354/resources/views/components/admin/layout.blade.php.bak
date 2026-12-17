@@ -1,0 +1,88 @@
+@props(['title' => 'Dashboard', 'actions' => null])
+
+@php
+    $newCount = \App\Models\Consultation::where('status', 'baru')->count();
+    $menu = [
+        ['Dashboard', 'admin.dashboard', 'admin.dashboard', 'chart'],
+        ['Konsultasi', 'admin.consultations.index', 'admin.consultations.*', 'mail'],
+        ['Artikel', 'admin.articles.index', 'admin.articles.*', 'document'],
+        ['Layanan & Harga', 'admin.services.index', 'admin.services.*', 'book'],
+        ['Testimoni', 'admin.testimonials.index', 'admin.testimonials.*', 'star'],
+        ['FAQ', 'admin.faqs.index', 'admin.faqs.*', 'check'],
+        ['Portofolio', 'admin.portfolio.index', 'admin.portfolio.*', 'graduation'],
+    ];
+@endphp
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $title }} · Admin Scriptiva</title>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+</head>
+<body class="min-h-screen bg-mist-50" x-data="{ nav: false }">
+    {{-- Sidebar --}}
+    <aside :class="nav ? 'translate-x-0' : '-translate-x-full'"
+           class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-navy text-mist transition-transform lg:translate-x-0">
+        <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 px-6 py-5 font-heading text-lg font-extrabold text-white">
+            Scriptiva <span class="rounded bg-sun px-1.5 py-0.5 text-[0.65rem] text-navy">ADMIN</span>
+        </a>
+        <nav class="flex-1 space-y-1 px-3">
+            @foreach ($menu as [$label, $route, $pattern, $icon])
+                <a href="{{ route($route) }}"
+                   @class(['flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium', 'bg-royal text-white' => request()->routeIs($pattern), 'hover:bg-white/10 hover:text-white' => ! request()->routeIs($pattern)])>
+                    <x-icon :name="$icon" class="size-5" /> {{ $label }}
+                    @if ($route === 'admin.consultations.index' && $newCount)
+                        <span class="ml-auto rounded-full bg-sun px-2 py-0.5 text-xs font-bold text-navy">{{ $newCount }}</span>
+                    @endif
+                </a>
+            @endforeach
+        </nav>
+        <div class="border-t border-white/10 p-4 text-sm">
+            <a href="{{ route('home') }}" target="_blank" class="mb-3 block hover:text-white">↗ Lihat website</a>
+            <p class="truncate text-xs text-mist/70">{{ auth()->user()->email }}</p>
+            <form method="POST" action="{{ route('admin.logout') }}" class="mt-2">
+                @csrf
+                <button class="text-sm font-semibold text-white hover:text-sun">Keluar</button>
+            </form>
+        </div>
+    </aside>
+    <div x-show="nav" x-cloak @click="nav = false" class="fixed inset-0 z-30 bg-navy/50 lg:hidden"></div>
+
+    {{-- Konten --}}
+    <div class="lg:pl-64">
+        <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-mist/50 bg-white px-4 py-4 sm:px-8">
+            <button type="button" @click="nav = true" class="rounded-lg p-1.5 lg:hidden" aria-label="Buka menu admin">
+                <x-icon name="menu" class="size-6" />
+            </button>
+            <h1 class="flex-1 truncate text-xl">{{ $title }}</h1>
+            {{ $actions }}
+        </header>
+
+        <main class="p-4 sm:p-8">
+            @if (session('status'))
+                <div class="mb-6 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800" role="status">{{ session('status') }}</div>
+            @endif
+            @if ($errors->any())
+                <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <p class="font-semibold">Periksa kembali isian berikut:</p>
+                    <ul class="mt-1 list-disc pl-5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            {{ $slot }}
+        </main>
+    </div>
+
+    @livewireScripts
+</body>
+</html>

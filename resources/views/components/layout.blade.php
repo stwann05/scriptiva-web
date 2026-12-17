@@ -99,5 +99,6 @@
 
     @livewireScripts
     @stack('scripts')
+<script defer src="{{ asset('scriptiva-eye.js') }}"></script>
 </body>
 </html>

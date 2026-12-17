@@ -1,6 +1,8 @@
 <x-admin.layout title="Konsultasi">
     <x-slot:actions>
+@if (auth()->user()->role !== 'telemarketing')
         <a href="{{ route('admin.consultations.export', request()->only('status', 'q')) }}" class="btn-outline !py-2 text-xs">Ekspor CSV</a>
+@endif
     </x-slot:actions>
 
     {{-- Filter status --}}

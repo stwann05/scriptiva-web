@@ -42,14 +42,30 @@ Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('/login', [Admin\AuthController::class, 'create'])->name('login');
+        Route::get('/lupa-password', [Admin\RecoveryController::class, 'requestForm'])->name('recovery.request');
+        Route::post('/lupa-password', [Admin\RecoveryController::class, 'send'])->middleware('throttle:5,1')->name('recovery.send');
+        Route::get('/reset-password/{token}', [Admin\RecoveryController::class, 'resetForm'])->name('recovery.form');
+        Route::post('/reset-password', [Admin\RecoveryController::class, 'reset'])->middleware('throttle:8,1')->name('recovery.reset');
         Route::post('/login', [Admin\AuthController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
     });
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', \App\Http\Middleware\AdminAccess::class])->group(function () {
+        Route::get('/pengguna', [Admin\AccountController::class, 'index'])->name('users.index');
+        Route::patch('/pengguna/{user}/username', [Admin\AccountController::class, 'username'])->name('users.username');
+        Route::post('/pengguna', [Admin\AccountController::class, 'store'])->name('users.store');
+        Route::patch('/pengguna/{user}', [Admin\AccountController::class, 'update'])->name('users.update');
+        Route::delete('/pengguna/{user}', [Admin\AccountController::class, 'destroy'])->name('users.destroy');
+        Route::get('/log-aktivitas', [Admin\AccountController::class, 'activities'])->name('activities.index');
+
         Route::post('/logout', [Admin\AuthController::class, 'destroy'])->name('logout');
-        Route::get('/', Admin\DashboardController::class)->name('dashboard');
+        Route::get('/', [Admin\ProfileController::class,'dashboard'])->name('dashboard');
+        Route::get('/profil', [Admin\ProfileController::class,'show'])->name('profile.show');
+        Route::patch('/profil', [Admin\ProfileController::class,'save'])->middleware('throttle:6,1,profil')->name('profile.save');
+        Route::post('/profil/verifikasi', [Admin\ProfileController::class,'verify'])->middleware('throttle:5,1,verifikasi')->name('profile.verify');
 
         Route::get('/konsultasi/ekspor', [Admin\ConsultationController::class, 'export'])->name('consultations.export');
+        Route::post('/konsultasi/{consultation}/email', Admin\ConsultationEmailController::class)
+            ->middleware('throttle:6,1,consult-mail')->name('consultations.email');
         Route::resource('konsultasi', Admin\ConsultationController::class)
             ->only(['index', 'show', 'update', 'destroy'])
             ->parameters(['konsultasi' => 'consultation'])->names('consultations');

@@ -11,6 +11,14 @@
         ['FAQ', 'admin.faqs.index', 'admin.faqs.*', 'check'],
         ['Portofolio', 'admin.portfolio.index', 'admin.portfolio.*', 'graduation'],
     ];
+    if (auth()->user()->role === 'telemarketing') {
+        $menu = array_filter($menu, fn ($item) => in_array($item[1], ['admin.dashboard','admin.consultations.index'], true));
+    } else {
+        $menu[] = ['Manajemen Pengguna', 'admin.users.index', 'admin.users.*', 'book'];
+        $menu[] = ['Log Aktivitas', 'admin.activities.index', 'admin.activities.*', 'document'];
+    }
+    $menu[] = ['Profil Saya', 'admin.profile.show', 'admin.profile.*', 'document'];
+
 @endphp
 
 <!DOCTYPE html>
@@ -22,7 +30,16 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }} · Admin Scriptiva</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    {{-- scriptiva-local-assets --}}
+@if (app()->environment('local') && is_file(public_path('build/manifest.json')))
+    @php
+        $svUi = json_decode(file_get_contents(public_path('build/manifest.json')), true);
+    @endphp
+    <link rel="stylesheet" href="/build/{{ $svUi['resources/css/app.css']['file'] }}">
+    <script type="module" src="/build/{{ $svUi['resources/js/app.js']['file'] }}"></script>
+@else
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+@endif
     @livewireStyles
 </head>
 <body class="min-h-screen bg-mist-50" x-data="{ nav: false }">
@@ -42,14 +59,21 @@
                     @endif
                 </a>
             @endforeach
+            <form method="POST" action="{{ route('admin.logout') }}">
+                @csrf
+                <button type="submit" class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium"
+                    style="background:#c52232;color:white;cursor:pointer;display:flex;width:100%;align-items:center;gap:.75rem;padding:.625rem .75rem;border-radius:.75rem">
+                    <svg aria-hidden="true" width="20" height="20" style="width:1.25rem;height:1.25rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 7l5 5-5 5M20 12H9"/>
+                    </svg>
+                    Logout
+                </button>
+            </form>
         </nav>
         <div class="border-t border-white/10 p-4 text-sm">
             <a href="{{ route('home') }}" target="_blank" class="mb-3 block hover:text-white">↗ Lihat website</a>
             <p class="truncate text-xs text-mist/70">{{ auth()->user()->email }}</p>
-            <form method="POST" action="{{ route('admin.logout') }}" class="mt-2">
-                @csrf
-                <button class="text-sm font-semibold text-white hover:text-sun">Keluar</button>
-            </form>
+            
         </div>
     </aside>
     <div x-show="nav" x-cloak @click="nav = false" class="fixed inset-0 z-30 bg-navy/50 lg:hidden"></div>
@@ -84,5 +108,6 @@
     </div>
 
     @livewireScripts
+<script defer src="{{ app()->environment('local') ? '/scriptiva-eye.js' : asset('scriptiva-eye.js') }}"></script>
 </body>
 </html>
