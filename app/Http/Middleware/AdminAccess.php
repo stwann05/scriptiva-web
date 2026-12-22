@@ -13,7 +13,41 @@ class AdminAccess
         'super_admin' => 'Super Admin',
         'supervisor' => 'Supervisor',
         'telemarketing' => 'Telemarketing',
+        'operasional' => 'Operasional',
     ];
+
+    /** A single access rule for both routes and visible admin navigation/actions. */
+    public static function allows(string $role, ?string $route): bool
+    {
+        if ($route === null || !isset(self::ROLES[$role])) {
+            return false;
+        }
+
+        if (str_starts_with($route, 'admin.profile.')) {
+            return $role === 'super_admin';
+        }
+
+        $consultationRoutes = [
+            'admin.logout', 'admin.dashboard', 'admin.consultations.index',
+            'admin.consultations.show', 'admin.consultations.update', 'admin.consultations.attachments.download',
+        ];
+
+        return match ($role) {
+            'super_admin' => true,
+            'supervisor', 'operasional' => !str_starts_with($route, 'admin.users.') || $route === 'admin.users.index',
+            'telemarketing' => in_array($route, [...$consultationRoutes,
+                'admin.consultations.create', 'admin.consultations.store', 'admin.consultations.email',
+                'admin.consultations.import', 'admin.consultations.template',
+            ], true),
+            default => false,
+        };
+    }
+
+    /** Website metrics are available only to management, not other consultation roles. */
+    public static function canViewWebsiteVisitors(string $role): bool
+    {
+        return in_array($role, ['super_admin', 'supervisor'], true);
+    }
 
     public static function record(?int $actor, string $event, ?string $target = null): void
     {
@@ -33,15 +67,7 @@ class AdminAccess
         }
         $request->session()->put('admin_version', $user->access_version);
 
-        $allowed = match ($user->role) {
-            'super_admin' => true,
-            'supervisor' => !$request->routeIs('admin.users.*') || $route === 'admin.users.index',
-            default => in_array($route, [
-                'admin.logout', 'admin.dashboard', 'admin.consultations.index',
-                'admin.profile.show','admin.profile.save','admin.profile.verify',
-                'admin.consultations.show', 'admin.consultations.update', 'admin.consultations.email',
-            ], true),
-        };
+        $allowed = self::allows($user->role, $route);
         if (!$allowed) {
             self::record($user->id, 'Ditolak • '.$route);
             abort(403);
@@ -50,7 +76,7 @@ class AdminAccess
             ->map(fn ($value) => $value instanceof \Illuminate\Database\Eloquent\Model
                 ? $value->getKey() : (is_numeric($value) ? $value : null))->filter()->implode(', ');
         $response = $next($request);
-        if ($response->getStatusCode() < 400 && !$request->routeIs('admin.consultations.email','admin.profile.save','admin.profile.verify','admin.users.store','admin.users.update','admin.users.destroy')) {
+        if ($response->getStatusCode() < 400 && !$request->routeIs('admin.consultations.email','admin.consultations.store','admin.consultations.import','admin.profile.save','admin.profile.verify','admin.users.store','admin.users.update','admin.users.destroy')) {
             self::record($user->id, $route, $target ?: null);
         }
         return $response;

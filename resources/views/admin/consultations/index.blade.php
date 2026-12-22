@@ -1,6 +1,7 @@
 <x-admin.layout title="Konsultasi">
     <x-slot:actions>
-@if (auth()->user()->role !== 'telemarketing')
+        <a href="{{ route('admin.consultations.create') }}" class="btn-primary !py-2 text-xs">Tambah / impor klien</a>
+@if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.export'))
         <a href="{{ route('admin.consultations.export', request()->only('status', 'q')) }}" class="btn-outline !py-2 text-xs">Ekspor CSV</a>
 @endif
     </x-slot:actions>
@@ -34,7 +35,7 @@
                     <thead class="bg-mist-50 text-xs uppercase tracking-wider text-navy/60">
                         <tr>
                             <th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Nama</th><th class="px-5 py-3">Kontak</th>
-                            <th class="px-5 py-3">Jenjang / Layanan</th><th class="px-5 py-3">Status</th><th class="px-5 py-3"></th>
+                            <th class="px-5 py-3">Jenjang / Layanan</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-mist/40">
@@ -43,15 +44,37 @@
                                 <td class="whitespace-nowrap px-5 py-3 text-navy/60">{{ $c->created_at->format('d/m/Y') }}<br><span class="text-xs">{{ $c->created_at->format('H:i') }}</span></td>
                                 <td class="px-5 py-3">
                                     <a href="{{ route('admin.consultations.show', $c) }}" class="font-semibold text-royal hover:underline">{{ $c->name }}</a>
+                                    @if ($c->source === 'whatsapp')<p class="text-xs text-ocean">WhatsApp</p>@endif
                                     @if ($c->topic)<p class="mt-0.5 max-w-xs truncate text-xs text-navy/50">{{ $c->topic }}</p>@endif
                                 </td>
                                 <td class="px-5 py-3">
                                     <a href="{{ $c->whatsapp_link }}" target="_blank" class="text-ocean hover:underline">{{ $c->whatsapp }}</a><br>
-                                    <span class="text-xs text-navy/60">{{ $c->email }}</span>
+                                    <span class="text-xs text-navy/60">{{ $c->email ?: '—' }}</span>
                                 </td>
-                                <td class="px-5 py-3">{{ \App\Models\Consultation::LEVELS[$c->level] ?? $c->level }}<br><span class="text-xs text-navy/60">{{ $c->service?->title ?? '—' }}</span></td>
+                                <td class="px-5 py-3">{{ \App\Models\Consultation::LEVELS[$c->level] ?? $c->level ?? '—' }}<br><span class="text-xs text-navy/60">{{ $c->service?->title ?? '—' }}</span></td>
                                 <td class="px-5 py-3"><x-admin.status-badge :status="$c->status" /></td>
-                                <td class="px-5 py-3 text-right"><a href="{{ route('admin.consultations.show', $c) }}" class="text-sm font-semibold text-ocean">Detail</a></td>
+                                <td class="px-5 py-3 text-right">
+                                    <div class="flex flex-wrap items-start justify-end gap-2">
+                                        @if ($c->status === 'berjalan' && $c->attachments->isNotEmpty() && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.attachments.download'))
+                                            @if ($c->attachments->count() === 1)
+                                                <a href="{{ route('admin.consultations.attachments.download', [$c, $c->attachments->first()]) }}" class="btn-outline !px-3 !py-1.5 text-xs">Unduh file</a>
+                                            @else
+                                                <details class="max-w-56 text-left">
+                                                    <summary class="btn-outline !px-3 !py-1.5 text-xs cursor-pointer">Unduh file ({{ $c->attachments->count() }})</summary>
+                                                    <div class="mt-2 space-y-1 rounded-xl border border-mist/60 bg-white p-2">
+                                                        @foreach ($c->attachments as $attachment)
+                                                            <a href="{{ route('admin.consultations.attachments.download', [$c, $attachment]) }}" class="block break-all rounded-md px-2 py-1.5 text-xs font-semibold text-ocean hover:bg-mist-50">{{ $attachment->original_name }}</a>
+                                                        @endforeach
+                                                    </div>
+                                                </details>
+                                            @endif
+                                        @endif
+                                        <a href="{{ route('admin.consultations.show', $c) }}" class="py-1.5 text-sm font-semibold text-ocean">Detail</a>
+                                    </div>
+                                    @if ($c->status === 'berjalan' && $c->attachments->isEmpty())
+                                        <p class="mt-1 text-xs text-navy/50">Belum ada file</p>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

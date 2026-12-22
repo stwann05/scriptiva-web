@@ -8,11 +8,14 @@
             <h2>1. Data yang kami kumpulkan</h2>
             <p>Nama, email, nomor WhatsApp, institusi, jenjang studi, serta informasi penelitian yang Anda kirim melalui formulir konsultasi atau saat proses layanan.</p>
 
+            <p>Untuk statistik kunjungan website, sistem mencatat pengenal sesi dalam bentuk hash serta waktu kunjungan. Statistik ini tidak menyimpan alamat IP, nama, atau nomor WhatsApp pengunjung dan hanya ditampilkan kepada pengguna panel admin yang berwenang.</p>
+
             <h2>2. Tujuan penggunaan</h2>
             <ul>
                 <li>Menghubungi Anda terkait permintaan konsultasi.</li>
                 <li>Menjalankan layanan pendampingan sesuai kesepakatan.</li>
                 <li>Mengirim informasi administratif (tagihan, jadwal).</li>
+                <li>Menghitung kunjungan website berdasarkan sesi untuk memantau penggunaan website.</li>
             </ul>
 
             <h2>3. Kerahasiaan naskah & data penelitian</h2>

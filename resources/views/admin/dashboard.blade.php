@@ -1,10 +1,18 @@
 <x-admin.layout title="Dashboard">
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div @class(['grid gap-4 sm:grid-cols-2', 'xl:grid-cols-5' => count($stats) === 5, 'xl:grid-cols-4' => count($stats) === 4])>
         @foreach ($stats as $stat)
-            <a href="{{ $stat['route'] }}" @class(['card !p-5 transition hover:border-sky', '!bg-navy text-white' => $stat['accent'] ?? false])>
-                <p @class(['text-sm', 'text-mist' => $stat['accent'] ?? false, 'text-navy/60' => ! ($stat['accent'] ?? false)])>{{ $stat['label'] }}</p>
-                <p class="mt-2 font-heading text-3xl font-extrabold">{{ $stat['value'] }}</p>
-            </a>
+            @if (isset($stat['route']))
+                <a href="{{ $stat['route'] }}" @class(['card !p-5 transition hover:border-sky', '!bg-navy text-white' => $stat['accent'] ?? false])>
+                    <p @class(['text-sm', 'text-mist' => $stat['accent'] ?? false, 'text-navy/60' => ! ($stat['accent'] ?? false)])>{{ $stat['label'] }}</p>
+                    <p class="mt-2 font-heading text-3xl font-extrabold">{{ number_format($stat['value'], 0, ',', '.') }}</p>
+                </a>
+            @else
+                <div class="card !p-5">
+                    <p class="text-sm text-navy/60">{{ $stat['label'] }}</p>
+                    <p class="mt-2 font-heading text-3xl font-extrabold">{{ number_format($stat['value'], 0, ',', '.') }}</p>
+                    <p class="mt-1 text-xs text-navy/60">{{ $stat['description'] }}</p>
+                </div>
+            @endif
         @endforeach
     </div>
 

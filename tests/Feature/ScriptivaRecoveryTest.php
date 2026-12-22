@@ -15,7 +15,7 @@ class ScriptivaRecoveryTest extends TestCase
 
     public function test_reset_once_for_each_role(): void
     {
-        foreach (['super_admin','supervisor','telemarketing'] as $role) {
+        foreach (['super_admin','supervisor','telemarketing','operasional'] as $role) {
             $user=User::factory()->create(['role'=>$role,'is_active'=>true,'access_version'=>1]);
             $input=['email'=>$user->email,'token'=>Password::createToken($user),
                 'password'=>'Example!987654','password_confirmation'=>'Example!987654'];

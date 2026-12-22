@@ -138,6 +138,8 @@ class AccountController
             'Super Admin pertama via CLI' => ['CREATE_USER','Mengaktifkan Super Admin pertama'],
             'Akun dihapus' => ['DELETE_USER','Menghapus akun dengan peran '.$role],
             'Username diperbarui' => ['UPDATE_USERNAME','Memperbarui username'],
+            'admin.consultations.attachments.download' => ['DOWNLOAD_ATTACHMENT','Mengunduh dokumen konsultasi'],
+            'consultation.whatsapp.created' => ['CREATE_CONSULTATION','Menambahkan klien dari WhatsApp'],
             'mail.accepted'=>['SEND_EMAIL','Server email menerima balasan konsultasi'],
             'mail.failed'=>['EMAIL_FAILED','Pengiriman balasan belum terkonfirmasi'],
             'admin.profile.show'=>['VIEW_PROFILE','Membuka profil sendiri'],

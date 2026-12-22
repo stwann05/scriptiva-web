@@ -23,6 +23,8 @@ class AdminTest extends TestCase
         $this->withoutVite();
         $this->seed(DatabaseSeeder::class);
         $this->admin = User::first();
+        $this->admin->forceFill(['role' => 'super_admin', 'is_active' => true])->save();
+        $this->withSession(['admin_version' => $this->admin->access_version]);
     }
 
     public function test_tamu_diarahkan_ke_login(): void

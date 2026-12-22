@@ -24,6 +24,7 @@ class ProfileController
         return view('admin.tele-dashboard', [
             'total'=>Consultation::count(),
             'fresh'=>Consultation::where('status','baru')->count(),
+            'active'=>Consultation::where('status','berjalan')->count(),
             'today'=>Consultation::where('created_at','>=',now('Asia/Jakarta')->startOfDay()->setTimezone(config('app.timezone')))->count(),
         ]);
     }

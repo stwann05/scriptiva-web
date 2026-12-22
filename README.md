@@ -98,3 +98,26 @@ php artisan scriptiva:admin admin@scriptiva.co.id    # buat akun / ganti passwor
 ```
 
 Login di `/admin/login`. Menu: Dashboard, Konsultasi (filter status, cari, catatan internal, ekspor CSV), Artikel (draf/terjadwal/terbit, gambar sampul), Layanan & Harga (isi halaman + paket), Testimoni, FAQ, Portofolio.
+
+### Pembaruan panel admin: klien WhatsApp dan hak akses
+
+- Jalankan `php artisan migrate` untuk mengizinkan email, jenjang, dan kebutuhan klien WhatsApp yang belum diketahui. Form publik tetap menggunakan validasi asalnya.
+- Buka **Konsultasi → Tambah / impor klien** untuk mengisi nama dan nomor WhatsApp secara manual, atau unduh template untuk mengimpor hingga 500 klien dari CSV UTF-8 (maks. 2 MB). Excel dapat digunakan untuk menyiapkan file lalu menyimpan sebagai CSV UTF-8. Kolom `nama` dan `whatsapp` wajib; `layanan` menggunakan slug yang ditampilkan di formulir. Jika sebuah baris tidak valid, seluruh impor ditolak. Impor tidak mengubah atau menggabungkan konsultasi sebelumnya dan tidak mengirim pesan otomatis ke WhatsApp/email.
+- Semua konsultasi WhatsApp baru berstatus `baru`; status `batal` tidak lagi ditawarkan untuk pembaruan atau filter. Konsultasi lama berstatus batal tetap disimpan dan dapat dilihat dari daftar Semua.
+- Super Admin dapat membuat akun dengan role **Operasional**, yang memiliki izin yang sama dengan Supervisor. Profil Saya hanya tersedia untuk Super Admin; pemulihan kata sandi melalui halaman login masih tersedia bagi akun aktif.
+- Jalankan `php artisan test --filter='ScriptivaAccessTest|WhatsAppConsultationTest|ScriptivaRecoveryTest|AdminTest'` untuk pengujian fitur panel admin.
+
+### Lampiran dokumen dan tindak lanjut menurut role
+
+- Jalankan migration baru: `php artisan migrate`. Form input manual WhatsApp mendukung hingga 10 dokumen PDF, DOCX, atau XLSX (maksimal 10 MB per dokumen). File disimpan di disk lokal privat, bukan disk public. Dokumen muncul pada detail konsultasi dan dapat diunduh oleh role yang mempunyai akses konsultasi. File tidak dikirim ke WhatsApp/email atau diproses isinya.
+- Jika unggahan besar ditolak PHP sebelum masuk ke Laravel, periksa `php --ini` dan konfigurasi PHP aktif: `upload_max_filesize = 10M`, `post_max_size = 110M`, serta `max_file_uploads = 10` atau lebih. Sesuaikan juga batas request web server jika diperlukan. Setelah mengubah php.ini, restart Laragon.
+- Status Baru tetap menjadi status awal dan filter daftar. Pada card Tindak lanjut, Telemarketing hanya dapat memilih Sudah dihubungi dan Sepakat; Operasional hanya Berjalan dan Sudah selesai; Supervisor dan Super Admin dapat memilih keempatnya. Memilih "Tidak mengubah status" hanya menyimpan catatan. Pembatasan target status berlaku juga pada request backend.
+- Status lama `sepakat` dipertahankan dan ditampilkan sebagai Sepakat. Apabila layanan sebenarnya sudah berjalan, Operasional/Supervisor/Super Admin dapat mengubahnya secara manual ke Berjalan; migration tidak menebak tahap klien lama.
+- Uji fitur baru: `php artisan test --filter="ConsultationAttachmentTest|ConsultationFollowUpTest|WhatsAppConsultationTest"`.
+
+### Unduh cepat dokumen dan statistik dashboard
+
+- Pada tabel konsultasi, klien berstatus **Berjalan** dengan dokumen memiliki aksi Unduh file. Jika lebih dari satu dokumen, aksi membuka daftar file untuk diunduh satu per satu. Tidak membuat ZIP. Akses file tetap melalui route admin terautentikasi yang memeriksa hubungan file dengan konsultasi; unduhan pada detail konsultasi tetap tersedia seperti sebelumnya.
+- Klien aktif dihitung dari konsultasi dengan status `berjalan` saja, termasuk pada dashboard Telemarketing dan Operasional.
+- Pengunjung website hanya tersedia di dashboard Super Admin dan Supervisor. Middleware mencatat satu sesi pengunjung yang berhasil mengakses halaman HTML publik. Refresh atau berpindah halaman dalam sesi yang sama tidak menambah angka. Sesi baru dapat dihitung kembali, sehingga angka bukan jumlah individu unik. Sesi staf yang sudah login, request SEO, HEAD dan prefetch tidak dicatat. Bot yang memakai sesi seperti pengunjung tidak seluruhnya dapat dibedakan. Statistik dimulai setelah migration `2026_12_21_000003_create_website_visits_table` terpasang dan middleware aktif, tanpa data historis atau layanan pelacakan pihak ketiga.
+- Jalankan `php artisan migrate` dan `php artisan test --filter="WebsiteVisitorDashboardTest|ConsultationAttachmentTest"` untuk migrasi dan pengujian.

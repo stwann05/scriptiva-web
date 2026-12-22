@@ -13,7 +13,7 @@ class ConsultationEmailController
     public function __invoke(Request $request, Consultation $consultation)
     {
         $actor = $request->user();
-        abort_unless($actor->is_active && in_array($actor->role,['super_admin','supervisor','telemarketing'],true),403);
+        abort_unless($actor->is_active && AdminAccess::allows($actor->role, 'admin.consultations.email'),403);
         $data = $request->validateWithBag('contact',[
             'mail_subject'=>['required','string','max:160','not_regex:/[\r\n]/'],
             'mail_body'=>'required|string|max:6000',

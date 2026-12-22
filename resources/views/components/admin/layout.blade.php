@@ -11,13 +11,10 @@
         ['FAQ', 'admin.faqs.index', 'admin.faqs.*', 'check'],
         ['Portofolio', 'admin.portfolio.index', 'admin.portfolio.*', 'graduation'],
     ];
-    if (auth()->user()->role === 'telemarketing') {
-        $menu = array_filter($menu, fn ($item) => in_array($item[1], ['admin.dashboard','admin.consultations.index'], true));
-    } else {
-        $menu[] = ['Manajemen Pengguna', 'admin.users.index', 'admin.users.*', 'book'];
-        $menu[] = ['Log Aktivitas', 'admin.activities.index', 'admin.activities.*', 'document'];
-    }
+    $menu[] = ['Manajemen Pengguna', 'admin.users.index', 'admin.users.*', 'book'];
+    $menu[] = ['Log Aktivitas', 'admin.activities.index', 'admin.activities.*', 'document'];
     $menu[] = ['Profil Saya', 'admin.profile.show', 'admin.profile.*', 'document'];
+    $menu = array_filter($menu, fn ($item) => \App\Http\Middleware\AdminAccess::allows(auth()->user()->role, $item[1]));
 
 @endphp
 

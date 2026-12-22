@@ -13,23 +13,25 @@ use Illuminate\Support\Facades\Route;
 | Portofolio & Testimoni, Artikel/Blog, FAQ, Kontak, Kebijakan Privasi & Ketentuan.
 */
 
-Route::get('/', [PageController::class, 'home'])->name('home');
-Route::get('/tentang-kami', [PageController::class, 'about'])->name('about');
+Route::middleware(\App\Http\Middleware\TrackWebsiteVisitor::class)->group(function () {
+    Route::get('/', [PageController::class, 'home'])->name('home');
+    Route::get('/tentang-kami', [PageController::class, 'about'])->name('about');
 
-Route::get('/layanan', [ServiceController::class, 'index'])->name('services.index');
-Route::get('/layanan/{service}', [ServiceController::class, 'show'])->name('services.show');
+    Route::get('/layanan', [ServiceController::class, 'index'])->name('services.index');
+    Route::get('/layanan/{service}', [ServiceController::class, 'show'])->name('services.show');
 
-Route::get('/alur-layanan', [PageController::class, 'process'])->name('process');
-Route::get('/paket-harga', [PageController::class, 'pricing'])->name('pricing');
-Route::get('/portofolio', [PageController::class, 'portfolio'])->name('portfolio');
+    Route::get('/alur-layanan', [PageController::class, 'process'])->name('process');
+    Route::get('/paket-harga', [PageController::class, 'pricing'])->name('pricing');
+    Route::get('/portofolio', [PageController::class, 'portfolio'])->name('portfolio');
 
-Route::get('/artikel', [ArticleController::class, 'index'])->name('articles.index');
-Route::get('/artikel/{article}', [ArticleController::class, 'show'])->name('articles.show');
+    Route::get('/artikel', [ArticleController::class, 'index'])->name('articles.index');
+    Route::get('/artikel/{article}', [ArticleController::class, 'show'])->name('articles.show');
 
-Route::get('/faq', [PageController::class, 'faq'])->name('faq');
-Route::get('/kontak', [PageController::class, 'contact'])->name('contact');
-Route::get('/kebijakan-privasi', [PageController::class, 'privacy'])->name('privacy');
-Route::get('/ketentuan-layanan', [PageController::class, 'terms'])->name('terms');
+    Route::get('/faq', [PageController::class, 'faq'])->name('faq');
+    Route::get('/kontak', [PageController::class, 'contact'])->name('contact');
+    Route::get('/kebijakan-privasi', [PageController::class, 'privacy'])->name('privacy');
+    Route::get('/ketentuan-layanan', [PageController::class, 'terms'])->name('terms');
+});
 
 // SEO
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
@@ -64,10 +66,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/profil/verifikasi', [Admin\ProfileController::class,'verify'])->middleware('throttle:5,1,verifikasi')->name('profile.verify');
 
         Route::get('/konsultasi/ekspor', [Admin\ConsultationController::class, 'export'])->name('consultations.export');
+        Route::get('/konsultasi/template', [Admin\ConsultationController::class, 'template'])->name('consultations.template');
+        Route::post('/konsultasi/impor', [Admin\ConsultationController::class, 'import'])->middleware('throttle:10,1')->name('consultations.import');
         Route::post('/konsultasi/{consultation}/email', Admin\ConsultationEmailController::class)
             ->middleware('throttle:6,1,consult-mail')->name('consultations.email');
+        Route::get('/konsultasi/{consultation}/lampiran/{attachment}', [Admin\ConsultationController::class, 'downloadAttachment'])
+            ->name('consultations.attachments.download');
         Route::resource('konsultasi', Admin\ConsultationController::class)
-            ->only(['index', 'show', 'update', 'destroy'])
+            ->only(['index', 'create', 'store', 'show', 'update', 'destroy'])
             ->parameters(['konsultasi' => 'consultation'])->names('consultations');
 
         Route::resource('artikel', Admin\ArticleController::class)
