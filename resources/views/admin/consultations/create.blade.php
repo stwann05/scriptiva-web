@@ -46,6 +46,10 @@
                 @endforeach
             </div>
             <p class="text-xs text-navy/60">Sumber: WhatsApp. Data disimpan tanpa mengirim email atau pesan otomatis kepada klien.</p>
+            @if ($errors->has('whatsapp'))
+                <x-admin.checkbox name="confirm_duplicate" label="Saya telah memeriksa dan mengizinkan nomor WhatsApp yang sama." :use-old="false" />
+                <p class="text-xs text-navy/60">Jika memilih dokumen sebelum validasi, pilih kembali dokumen tersebut.</p>
+            @endif
             <button class="btn-primary" type="submit">Simpan klien</button>
         </form>
 
@@ -61,6 +65,10 @@
                     @error('file') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <p class="text-xs text-navy/60">Kolom nama dan whatsapp wajib. Format jenjang: s1, s2, s3, lainnya. Semua klien baru berstatus Baru. Jika ada baris tidak valid, seluruh file ditolak.</p>
+                @if ($errors->has('file'))
+                    <x-admin.checkbox name="confirm_import_duplicates" label="Saya telah memeriksa CSV dan mengizinkan nomor WhatsApp berulang." :use-old="false" />
+                    <p class="text-xs text-navy/60">Pilih kembali file CSV yang ingin diimpor.</p>
+                @endif
                 <button class="btn-primary w-full" type="submit">Impor klien</button>
             </form>
             <div class="card space-y-3">

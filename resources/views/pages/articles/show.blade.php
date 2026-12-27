@@ -37,7 +37,7 @@
             @if ($article->cover_image)
                 <img src="{{ asset('storage/'.$article->cover_image) }}" alt="{{ $article->title }}" class="mb-10 w-full rounded-[var(--radius-card)]">
             @endif
-            <div class="prose-scriptiva">{!! $article->body !!}</div>
+            <div class="prose-scriptiva">{!! \App\Support\SafeContent::html($article->body) !!}</div>
 
             <div class="mt-14 card !bg-mist-50 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>

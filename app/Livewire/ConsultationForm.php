@@ -6,6 +6,8 @@ use App\Mail\ConsultationReceivedMail;
 use App\Mail\NewConsultationMail;
 use App\Models\Consultation;
 use App\Models\Service;
+use App\Support\ConsultationIntake;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
@@ -119,13 +121,18 @@ class ConsultationForm extends Component
         $data = $this->validate();
         RateLimiter::hit($key, 600);
 
-        $consultation = Consultation::create([
-            ...collect($data)->except('consent')->all(),
-            'service_id' => $data['service_id'] ?: null,
-            'source' => url()->previous(),
-            'ip_address' => request()->ip(),
-            'consented_at' => now(),
-        ]);
+        $consultation = DB::transaction(function () use ($data) {
+            ConsultationIntake::lock();
+            $consultation = Consultation::create([
+                ...collect($data)->except('consent')->all(),
+                'service_id' => $data['service_id'] ?: null,
+                'source' => url()->previous(),
+                'ip_address' => request()->ip(),
+                'consented_at' => now(),
+            ]);
+            $consultation->recordHistory('created', to: 'baru');
+            return $consultation;
+        });
 
         try {
             Mail::to(config('scriptiva.admin_email'))->queue(new NewConsultationMail($consultation));

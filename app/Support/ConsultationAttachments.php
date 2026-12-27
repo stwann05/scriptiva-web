@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Consultation;
+use App\Models\ConsultationAttachment;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -28,7 +29,7 @@ class ConsultationAttachments
     }
 
     /** Record each successfully stored path so the caller can clean up if the DB transaction fails. */
-    public static function save(Consultation $consultation, UploadedFile $file, array &$storedPaths): void
+    public static function save(Consultation $consultation, UploadedFile $file, array &$storedPaths): ConsultationAttachment
     {
         $extension = strtolower($file->getClientOriginalExtension());
         $filename = Str::uuid().'.'.$extension;
@@ -46,7 +47,7 @@ class ConsultationAttachments
         $basename = pathinfo($original, PATHINFO_FILENAME);
         $originalName = mb_substr($basename ?: 'dokumen', 0, 240).'.'.$extension;
 
-        $consultation->attachments()->create([
+        return $consultation->attachments()->create([
             'original_name' => $originalName,
             'path' => $path,
             'size' => $file->getSize(),

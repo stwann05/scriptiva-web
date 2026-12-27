@@ -121,3 +121,34 @@ Login di `/admin/login`. Menu: Dashboard, Konsultasi (filter status, cari, catat
 - Klien aktif dihitung dari konsultasi dengan status `berjalan` saja, termasuk pada dashboard Telemarketing dan Operasional.
 - Pengunjung website hanya tersedia di dashboard Super Admin dan Supervisor. Middleware mencatat satu sesi pengunjung yang berhasil mengakses halaman HTML publik. Refresh atau berpindah halaman dalam sesi yang sama tidak menambah angka. Sesi baru dapat dihitung kembali, sehingga angka bukan jumlah individu unik. Sesi staf yang sudah login, request SEO, HEAD dan prefetch tidak dicatat. Bot yang memakai sesi seperti pengunjung tidak seluruhnya dapat dibedakan. Statistik dimulai setelah migration `2026_12_21_000003_create_website_visits_table` terpasang dan middleware aktif, tanpa data historis atau layanan pelacakan pihak ketiga.
 - Jalankan `php artisan migrate` dan `php artisan test --filter="WebsiteVisitorDashboardTest|ConsultationAttachmentTest"` untuk migrasi dan pengujian.
+
+## Client Management V2
+
+Branch pengembangan: `feature/client-management-v2`.
+
+### Instalasi dan keselamatan data
+
+1. Buat backup database **dan** direktori storage privat. Uji pada database staging, bukan database klien produksi.
+2. Pastikan PHP 8.3+ memiliki ekstensi DOM, mbstring, fileinfo, XML dan driver database yang sesuai; lingkungan test membutuhkan PDO SQLite.
+3. Jalankan `composer install`, `npm ci`, `npm run build`, lalu `php artisan migrate` pada staging.
+4. Jalankan `php artisan test` sebelum deployment. Periksa secara manual peran staf, backup, restore, pengiriman SMTP dan unggah dokumen.
+
+Migration V2 menambah `whatsapp_normalized`, `deleted_at`, `consultation_histories` dan mutex intake. Nomor dan status lama tidak ditimpa. Riwayat lama hanya mencatat snapshot saat migrasi, bukan mengarang tanggal atau aktor perubahan sebelumnya. Rollback ditolak apabila ada riwayat baru atau arsip, supaya tidak menghilangkan data.
+
+### Perubahan perilaku
+
+- Di detail, pilih **Edit klien** untuk memperbarui identitas dan kebutuhan. Status dan catatan tidak dapat diubah melalui route edit identitas.
+- Manual, edit nomor baru dan CSV memeriksa nomor WhatsApp yang telah dinormalisasi, termasuk arsip dan duplikasi di satu file CSV. Jika ditemukan, operasi ditolak sampai pengguna mengonfirmasi. Unggah kembali file saat validasi meminta konfirmasi. Duplikasi yang disetujui membuat catatan konsultasi terpisah, tidak menggabungkan data lama. Form publik tetap dapat dikirim tanpa membocorkan keberadaan klien lain.
+- Tambahkan atau ganti lampiran pada detail klien; batas total 10 dokumen, masing-masing 10 MB. Dokumen tetap privat, penggantian hanya mengganti file yang diperiksa hubungannya. Supervisor, Operasional dan Super Admin juga dapat menghapus dokumen.
+- Catatan tindak lanjut kini ditambahkan ke riwayat. Kolom catatan lama tetap menyimpan catatan terkini untuk kompatibilitas daftar dan ekspor CSV.
+- Status normal harus berurutan: Baru → Sudah dihubungi → Sepakat → Berjalan → Sudah selesai. Telemarketing mengizinkan dua tahap pertama, Operasional dua tahap terakhir, Supervisor/Super Admin seluruh tahap. Status Batal lama boleh dipulihkan ke Sudah dihubungi oleh Supervisor/Super Admin. Status selesai tidak dapat dikembalikan secara langsung.
+- Aksi DELETE konsultasi sekarang mengarsipkan, bukan menghapus permanen. Arsip tidak dihitung di daftar/dasbor/ekspor aktif dan tidak dapat diubah atau diunduh sebelum dipulihkan. Supervisor, Operasional dan Super Admin dapat membuka tab Arsip dan memulihkan konsultasi utuh. Telemarketing tidak dapat membuka arsip, memulihkan, atau menghapus dokumen. Tidak ada penghapusan permanen konsultasi dari UI.
+- Isi HTML artikel/layanan dibersihkan ketika ditampilkan. Format teks umum, tabel, tautan HTTP(S)/path lokal dan gambar aman didukung; atribut kustom dan markup aktif seperti script, iframe, SVG dan handler event dihapus. JSON-LD juga meng-escape karakter HTML berisiko.
+- Konfigurasi reverse proxy dan SMTP produksi belum diubah. Sesuaikan dengan jaringan hosting yang sebenarnya.
+
+### Pengujian fokus
+
+```bash
+php artisan test --filter='ClientManagementV2Test|ConsultationFollowUpTest|ConsultationAttachmentTest|WhatsAppConsultationTest|ScriptivaAccessTest|SafeContentTest'
+php artisan test
+```
