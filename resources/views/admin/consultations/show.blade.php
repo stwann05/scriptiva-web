@@ -1,5 +1,13 @@
 <x-admin.layout :title="'Konsultasi: '.$consultation->name">
     <x-slot:actions>
+        @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.projects.index'))
+            @php($linkedProject = \App\Models\Project::visibleTo(auth()->user())->where('consultation_id',$consultation->id)->first())
+            @if ($linkedProject)
+                <a href="{{ route('admin.projects.show',$linkedProject) }}" class="btn-outline !py-2 text-xs">Lihat proyek</a>
+            @elseif (\App\Models\Project::manages(auth()->user()) && in_array($consultation->status,\App\Models\Project::ELIGIBLE_CLIENT_STATUSES,true))
+                <a href="{{ route('admin.projects.create',['consultation'=>$consultation->id]) }}" class="btn-primary !py-2 text-xs">Buat proyek</a>
+            @endif
+        @endif
         @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.edit'))
             <a href="{{ route('admin.consultations.edit', $consultation) }}" class="btn-outline !py-2 text-xs">Edit klien</a>
         @endif

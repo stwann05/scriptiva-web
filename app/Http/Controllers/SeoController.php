@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Article;
 use App\Models\Service;
+use App\Models\Webinar;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 
@@ -21,6 +22,7 @@ class SeoController extends Controller
                 ['loc' => route('pricing'), 'priority' => '0.8', 'changefreq' => 'monthly'],
                 ['loc' => route('portfolio'), 'priority' => '0.6', 'changefreq' => 'monthly'],
                 ['loc' => route('articles.index'), 'priority' => '0.8', 'changefreq' => 'daily'],
+                ['loc' => route('webinars.index'), 'priority' => '0.8', 'changefreq' => 'weekly'],
                 ['loc' => route('faq'), 'priority' => '0.6', 'changefreq' => 'monthly'],
                 ['loc' => route('contact'), 'priority' => '0.7', 'changefreq' => 'yearly'],
                 ['loc' => route('privacy'), 'priority' => '0.3', 'changefreq' => 'yearly'],
@@ -39,6 +41,10 @@ class SeoController extends Controller
                 'lastmod' => $a->updated_at?->toAtomString(),
                 'priority' => '0.7',
                 'changefreq' => 'monthly',
+            ]));
+
+            Webinar::where('is_published', true)->get(['slug', 'updated_at'])->each(fn ($w) => $urls->push([
+                'loc' => route('webinars.show', $w->slug), 'lastmod' => $w->updated_at?->toAtomString(), 'priority' => '0.8', 'changefreq' => 'weekly',
             ]));
 
             return view('seo.sitemap', ['urls' => $urls])->render();

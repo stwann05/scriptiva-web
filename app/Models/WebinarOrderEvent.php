@@ -1,0 +1,14 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class WebinarOrderEvent extends Model
+{
+    public $timestamps = false;
+
+    protected $fillable = ['actor_id', 'actor_name', 'event', 'note', 'created_at'];
+
+    protected $casts = ['created_at' => 'datetime'];
+}
