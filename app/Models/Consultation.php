@@ -3,11 +3,22 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Support\WhatsAppConsultation;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Consultation extends Model
 {
+    use SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $client) {
+            $client->whatsapp_normalized = WhatsAppConsultation::normalizePhone($client->whatsapp);
+        });
+    }
+
     public const STATUSES = [
         'baru' => 'Baru',
         'dihubungi' => 'Sudah dihubungi',
@@ -42,6 +53,33 @@ class Consultation extends Model
         };
 
         return array_intersect_key(self::STATUSES, array_flip($allowed));
+    }
+
+    public function nextStatuses(string $role): array
+    {
+        $next = match ($this->status) {
+            'baru' => 'dihubungi',
+            'dihubungi' => 'sepakat',
+            'sepakat' => 'berjalan',
+            'berjalan' => 'selesai',
+            'batal' => in_array($role, ['super_admin', 'supervisor'], true) ? 'dihubungi' : null,
+            default => null,
+        };
+        return $next === null ? [] : array_intersect_key(self::followUpStatuses($role), [$next => true]);
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(ConsultationHistory::class);
+    }
+
+    public function recordHistory(string $event, ?User $actor = null, ?string $note = null, ?string $from = null, ?string $to = null): void
+    {
+        $this->histories()->create([
+            'event' => $event, 'actor_id' => $actor?->id, 'actor_name' => $actor?->name,
+            'note' => $note, 'from_status' => $from, 'to_status' => $to,
+            'created_at' => now(),
+        ]);
     }
 
     public function attachments(): HasMany

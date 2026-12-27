@@ -37,6 +37,7 @@ class AdminAccess
             'supervisor', 'operasional' => !str_starts_with($route, 'admin.users.') || $route === 'admin.users.index',
             'telemarketing' => in_array($route, [...$consultationRoutes,
                 'admin.consultations.create', 'admin.consultations.store', 'admin.consultations.email',
+                'admin.consultations.edit', 'admin.consultations.identity', 'admin.consultations.attachments.store', 'admin.consultations.attachments.update',
                 'admin.consultations.import', 'admin.consultations.template',
             ], true),
             default => false,

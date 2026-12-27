@@ -15,6 +15,14 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'email', 'password'];
 
+    // Mirror database defaults for freshly created, not-yet-reloaded models.
+    protected $attributes = [
+        'username' => null,
+        'role' => 'telemarketing',
+        'is_active' => false,
+        'access_version' => 1,
+    ];
+
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array

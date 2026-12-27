@@ -17,7 +17,7 @@
     <section class="py-16">
         <div class="container-page grid gap-12 lg:grid-cols-3">
             <div class="lg:col-span-2">
-                <div class="prose-scriptiva">{!! $service->body !!}</div>
+                <div class="prose-scriptiva">{!! \App\Support\SafeContent::html($service->body) !!}</div>
 
                 @if ($service->features)
                     <h2 class="mt-12 text-2xl">Cakupan pendampingan</h2>

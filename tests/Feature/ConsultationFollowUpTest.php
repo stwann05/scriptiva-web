@@ -21,46 +21,46 @@ class ConsultationFollowUpTest extends TestCase
     public static function roles(): array
     {
         return [
-            ['telemarketing', ['dihubungi', 'sepakat']],
-            ['operasional', ['berjalan', 'selesai']],
-            ['supervisor', ['dihubungi', 'sepakat', 'berjalan', 'selesai']],
-            ['super_admin', ['dihubungi', 'sepakat', 'berjalan', 'selesai']],
+            ['telemarketing', 'baru', 'dihubungi'],
+            ['telemarketing', 'dihubungi', 'sepakat'],
+            ['telemarketing', 'berjalan', null],
+            ['operasional', 'baru', null],
+            ['operasional', 'sepakat', 'berjalan'],
+            ['operasional', 'berjalan', 'selesai'],
+            ['super_admin', 'baru', 'dihubungi'],
+            ['supervisor', 'dihubungi', 'sepakat'],
+            ['supervisor', 'selesai', null],
         ];
     }
 
     #[DataProvider('roles')]
-    public function test_status_choices_and_backend_restrictions(string $role, array $allowed): void
+    public function test_status_choices_and_backend_restrictions(string $role, string $initial, ?string $allowed): void
     {
         $this->login($role);
-        $client = Consultation::create(['name' => 'Klien', 'whatsapp' => '6281234567890']);
+        $client = Consultation::create(['name' => 'Klien', 'whatsapp' => '6281234567890', 'status' => $initial]);
 
         $response = $this->get(route('admin.consultations.show', $client))->assertOk()
-            ->assertSee('Baru')->assertSee('Tidak mengubah status')
-            ->assertDontSee('value="baru"', false)->assertDontSee('value="batal"', false);
-
-        foreach (['dihubungi', 'sepakat', 'berjalan', 'selesai'] as $status) {
+            ->assertSee('Tidak mengubah status');
+        foreach (['baru', 'dihubungi', 'sepakat', 'berjalan', 'selesai', 'batal'] as $status) {
             $option = 'value="'.$status.'"';
-            if (in_array($status, $allowed, true)) {
+            if ($status === $allowed) {
                 $response->assertSee($option, false);
-                $this->put(route('admin.consultations.update', $client), ['status' => $status])
-                    ->assertRedirect()->assertSessionHasNoErrors();
-                $this->assertSame($status, $client->fresh()->status);
-            } else {
-                $response->assertDontSee($option, false);
-                $previous = $client->fresh()->status;
-                $this->put(route('admin.consultations.update', $client), ['status' => $status])
-                    ->assertSessionHasErrors('status');
-                $this->assertSame($previous, $client->fresh()->status);
-                $this->withSession(['errors' => new \Illuminate\Support\ViewErrorBag]);
+                continue;
             }
-        }
-
-        foreach (['baru', 'batal'] as $status) {
-            $previous = $client->fresh()->status;
+            $response->assertDontSee($option, false);
             $this->put(route('admin.consultations.update', $client), ['status' => $status])
                 ->assertSessionHasErrors('status');
-            $this->assertSame($previous, $client->fresh()->status);
+            $this->assertSame($initial, $client->fresh()->status);
             $this->withSession(['errors' => new \Illuminate\Support\ViewErrorBag]);
+        }
+        if ($allowed !== null) {
+            $this->put(route('admin.consultations.update', $client), ['status' => $allowed])
+                ->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertSame($allowed, $client->fresh()->status);
+            $this->assertDatabaseHas('consultation_histories', [
+                'consultation_id' => $client->id, 'event' => 'status_changed',
+                'from_status' => $initial, 'to_status' => $allowed,
+            ]);
         }
     }
 

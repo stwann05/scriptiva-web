@@ -72,8 +72,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->middleware('throttle:6,1,consult-mail')->name('consultations.email');
         Route::get('/konsultasi/{consultation}/lampiran/{attachment}', [Admin\ConsultationController::class, 'downloadAttachment'])
             ->name('consultations.attachments.download');
+        Route::patch('/konsultasi/{consultation}/identitas', [Admin\ConsultationController::class, 'updateIdentity'])->name('consultations.identity');
+        Route::patch('/konsultasi/{consultation}/pulihkan', [Admin\ConsultationController::class, 'restore'])->whereNumber('consultation')->name('consultations.restore');
+        Route::post('/konsultasi/{consultation}/lampiran', [Admin\ConsultationAttachmentController::class, 'store'])->name('consultations.attachments.store');
+        Route::patch('/konsultasi/{consultation}/lampiran/{attachment}', [Admin\ConsultationAttachmentController::class, 'update'])->name('consultations.attachments.update');
+        Route::delete('/konsultasi/{consultation}/lampiran/{attachment}', [Admin\ConsultationAttachmentController::class, 'destroy'])->name('consultations.attachments.destroy');
         Route::resource('konsultasi', Admin\ConsultationController::class)
-            ->only(['index', 'create', 'store', 'show', 'update', 'destroy'])
+            ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
             ->parameters(['konsultasi' => 'consultation'])->names('consultations');
 
         Route::resource('artikel', Admin\ArticleController::class)

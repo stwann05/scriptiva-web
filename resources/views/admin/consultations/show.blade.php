@@ -1,5 +1,8 @@
 <x-admin.layout :title="'Konsultasi: '.$consultation->name">
     <x-slot:actions>
+        @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.edit'))
+            <a href="{{ route('admin.consultations.edit', $consultation) }}" class="btn-outline !py-2 text-xs">Edit klien</a>
+        @endif
         <a href="{{ route('admin.consultations.index') }}" class="text-sm font-semibold text-ocean">← Kembali</a>
     </x-slot:actions>
 
@@ -48,9 +51,32 @@
                                 </div>
                                 <a href="{{ route('admin.consultations.attachments.download', [$consultation, $attachment]) }}"
                                     class="btn-outline !py-2 text-xs">Unduh</a>
+                                @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.attachments.update'))
+                                    <details class="w-full text-sm">
+                                        <summary class="cursor-pointer font-semibold text-ocean">Ganti dokumen</summary>
+                                        <form method="POST" action="{{ route('admin.consultations.attachments.update', [$consultation, $attachment]) }}" enctype="multipart/form-data" class="mt-2 flex flex-wrap gap-2">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="file" name="attachment" accept=".pdf,.docx,.xlsx" required aria-label="Dokumen pengganti {{ $attachment->original_name }}" class="form-input">
+                                            <button class="btn-outline !py-2 text-xs">Ganti</button>
+                                        </form>
+                                    </details>
+                                @endif
+                                @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.attachments.destroy'))
+                                    <x-admin.delete-button :action="route('admin.consultations.attachments.destroy', [$consultation, $attachment])" label="Hapus dokumen" confirm="Hapus dokumen ini secara permanen?" />
+                                @endif
                             </div>
                         @endforeach
                     </div>
+                @endif
+                @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.attachments.store') && $consultation->attachments->count() < 10)
+                    <form method="POST" action="{{ route('admin.consultations.attachments.store', $consultation) }}" enctype="multipart/form-data" class="mt-4 space-y-2 rounded-xl border border-mist p-3">
+                        @csrf
+                        <label for="new-attachments" class="form-label">Tambah dokumen</label>
+                        <input id="new-attachments" name="attachments[]" type="file" multiple required accept=".pdf,.docx,.xlsx" class="form-input">
+                        <p class="text-xs text-navy/60">Tersedia {{ 10 - $consultation->attachments->count() }} slot. Maksimal 10 MB per dokumen.</p>
+                        <button class="btn-outline !py-2 text-xs">Unggah</button>
+                    </form>
                 @endif
             </div>
 
@@ -72,16 +98,59 @@
                 @method('PUT')
                 <h2 class="text-base">Tindak lanjut</h2>
                 <x-admin.select name="status" label="Ubah status" :options="$statuses" placeholder="Tidak mengubah status" />
-                <x-admin.textarea name="admin_notes" label="Catatan internal" :value="$consultation->admin_notes" rows="6" help="Hanya terlihat oleh tim admin." />
+                @if (empty($statuses))
+                    <p class="text-xs text-navy/60">Tidak ada tahapan berikutnya yang dapat dipilih oleh role Anda.</p>
+                @endif
+                @if ($consultation->admin_notes)
+                    <div class="rounded-xl bg-mist-50 p-3 text-sm">
+                        <p class="font-semibold">Catatan terakhir</p>
+                        <p class="mt-1 whitespace-pre-wrap">{{ $consultation->admin_notes }}</p>
+                    </div>
+                @endif
+                <x-admin.textarea name="admin_notes" label="Tambahkan catatan internal" rows="4" maxlength="5000" help="Catatan sebelumnya tetap tersimpan di riwayat." />
                 <button class="btn-primary w-full">Simpan</button>
             </form>
 
             @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.destroy'))
             <div class="card">
-                <x-admin.delete-button :action="route('admin.consultations.destroy', $consultation)" label="Hapus konsultasi ini" confirm="Hapus data konsultasi ini secara permanen?" />
+                <x-admin.delete-button :action="route('admin.consultations.destroy', $consultation)" label="Arsipkan konsultasi" confirm="Arsipkan konsultasi ini? Data dan dokumen tetap dapat dipulihkan." />
             </div>
             @endif
         </div>
     </div>
+    <section class="card mt-6">
+        <h2 class="text-lg">Riwayat klien</h2>
+        <div class="mt-3 divide-y divide-mist/60">
+            @forelse ($histories as $entry)
+                <article class="py-4 text-sm">
+                    <div class="flex flex-wrap justify-between gap-2">
+                        <p class="font-semibold">{{ match($entry->event) {
+                            'created' => 'Klien dibuat',
+                            'legacy_snapshot' => 'Snapshot data lama saat migrasi',
+                            'status_changed' => 'Status berubah',
+                            'note_added' => 'Catatan tindak lanjut',
+                            'identity_updated' => 'Identitas diperbarui',
+                            'attachments_added' => 'Dokumen ditambahkan',
+                            'attachment_replaced' => 'Dokumen diganti',
+                            'attachment_removed' => 'Dokumen dihapus',
+                            'archived' => 'Klien diarsipkan',
+                            'restored' => 'Klien dipulihkan',
+                            default => $entry->event,
+                        } }}</p>
+                        <span class="text-xs text-navy/60">{{ $entry->created_at->format('d/m/Y H:i') }} · {{ $entry->actor_name ?: 'Sistem / tidak diketahui' }}</span>
+                    </div>
+                    @if ($entry->to_status)
+                        <p class="mt-1">{{ $entry->from_status ? \App\Models\Consultation::statusLabel($entry->from_status).' → ' : '' }}{{ \App\Models\Consultation::statusLabel($entry->to_status) }}</p>
+                    @endif
+                    @if ($entry->note)
+                        <p class="mt-1 whitespace-pre-wrap break-words">{{ $entry->note }}</p>
+                    @endif
+                </article>
+            @empty
+                <p class="py-4 text-sm text-navy/60">Belum ada riwayat.</p>
+            @endforelse
+        </div>
+        {{ $histories->links() }}
+    </section>
     @include('admin.consultations.contact-tools')
 </x-admin.layout>

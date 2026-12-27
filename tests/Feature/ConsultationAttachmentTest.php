@@ -139,7 +139,7 @@ class ConsultationAttachmentTest extends TestCase
         }
     }
 
-    public function test_deleting_a_consultation_removes_its_attachments(): void
+    public function test_archiving_a_consultation_preserves_its_attachments(): void
     {
         Storage::fake('local');
         $this->login('supervisor');
@@ -150,8 +150,12 @@ class ConsultationAttachmentTest extends TestCase
         Storage::disk('local')->put($attachment->path, 'test');
 
         $this->delete(route('admin.consultations.destroy', $client))->assertRedirect();
-        $this->assertModelMissing($client);
-        $this->assertModelMissing($attachment);
-        Storage::disk('local')->assertMissing($attachment->path);
+        $this->assertSoftDeleted($client);
+        $this->assertModelExists($attachment);
+        Storage::disk('local')->assertExists($attachment->path);
+        $this->get(route('admin.consultations.attachments.download', [$client, $attachment]))->assertNotFound();
+        $this->patch(route('admin.consultations.restore', $client->id))->assertRedirect();
+        $this->assertNotSoftDeleted($client);
+        $this->get(route('admin.consultations.attachments.download', [$client, $attachment]))->assertDownload('private.pdf');
     }
 }

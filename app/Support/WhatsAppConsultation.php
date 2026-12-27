@@ -26,6 +26,14 @@ class WhatsAppConsultation
 
     public const MAX_ROWS = 500;
 
+    public static function normalizePhone(?string $phone): ?string
+    {
+        if ($phone === null) return null;
+        $phone = preg_replace('/[\s().-]+/', '', $phone);
+        return preg_match('/^(?:\+?62|0)?(8[0-9]{7,12})$/D', $phone, $matches)
+            ? '62'.$matches[1] : null;
+    }
+
     public static function validate(array $input): array
     {
         $data = array_intersect_key($input, array_flip(self::CSV_COLUMNS));
@@ -37,10 +45,7 @@ class WhatsAppConsultation
         }
 
         if (is_string($data['whatsapp'] ?? null)) {
-            $phone = preg_replace('/[\s().-]+/', '', $data['whatsapp']);
-            if (preg_match('/^(?:\+?62|0)?(8[0-9]{7,12})$/D', $phone, $matches)) {
-                $data['whatsapp'] = '62'.$matches[1];
-            }
+            $data['whatsapp'] = self::normalizePhone($data['whatsapp']) ?? $data['whatsapp'];
         }
 
         if (is_string($data['level'] ?? null)) {
@@ -118,7 +123,6 @@ class WhatsAppConsultation
                 foreach ($row as $column => $value) {
                     $input[self::CSV_COLUMNS[$column]] = $value;
                 }
-                $slug = trim((string) ($input['service_id'] ?? ''));
                 $serviceValue = trim((string) ($input['service_id'] ?? ''));
 
                 if ($serviceValue !== '') {

@@ -8,6 +8,8 @@ use App\Models\Consultation;
 use App\Models\ConsultationAttachment;
 use App\Models\Service;
 use App\Support\ConsultationAttachments;
+use App\Support\ConsultationIntake;
+use Illuminate\Validation\ValidationException;
 use App\Support\WhatsAppConsultation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,14 +23,17 @@ class ConsultationController extends Controller
 {
     public function index(Request $request): View
     {
-        $consultations = $this->filtered($request)
+        $archived = $request->boolean('archived');
+        abort_if($archived && !AdminAccess::allows($request->user()->role, 'admin.consultations.restore'), 403);
+        $consultations = $this->filtered($request, $archived)
             ->with('attachments:id,consultation_id,original_name')
             ->paginate(20)->withQueryString();
 
         return view('admin.consultations.index', [
             'consultations' => $consultations,
+            'archived' => $archived,
             'statuses' => Consultation::STATUSES,
-            'counts' => Consultation::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'counts' => Consultation::query()->when($archived, fn ($q) => $q->onlyTrashed())->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
         ]);
     }
 
@@ -43,12 +48,16 @@ class ConsultationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = WhatsAppConsultation::validate($request->all());
+        $request->validate(['confirm_duplicate' => ['nullable', 'boolean']]);
         $files = $request->validate(ConsultationAttachments::rules())['attachments'] ?? [];
         $storedPaths = [];
 
         try {
             $consultation = DB::transaction(function () use ($request, $data, $files, &$storedPaths) {
+                ConsultationIntake::lock();
+                ConsultationIntake::check([$data], $request->boolean('confirm_duplicate'));
                 $consultation = Consultation::create($data + ['status' => 'baru', 'source' => 'whatsapp']);
+                $consultation->recordHistory('created', $request->user(), $consultation->admin_notes, to: 'baru');
 
                 foreach ($files as $file) {
                     ConsultationAttachments::save($consultation, $file, $storedPaths);
@@ -78,12 +87,15 @@ class ConsultationController extends Controller
 
     public function import(Request $request): RedirectResponse
     {
-        $request->validate(['file' => ['required', 'file', 'max:2048', 'extensions:csv']]);
+        $request->validate(['file' => ['required', 'file', 'max:2048', 'extensions:csv'], 'confirm_import_duplicates' => ['nullable', 'boolean']]);
         $rows = WhatsAppConsultation::rows($request->file('file')->getRealPath());
 
         DB::transaction(function () use ($request, $rows) {
+            ConsultationIntake::lock();
+            ConsultationIntake::check($rows, $request->boolean('confirm_import_duplicates'), errorKey: 'file');
             foreach ($rows as $data) {
                 $consultation = Consultation::create($data + ['status' => 'baru', 'source' => 'whatsapp']);
+                $consultation->recordHistory('created', $request->user(), $consultation->admin_notes, to: 'baru');
                 AdminAccess::record($request->user()->id, 'consultation.whatsapp.created', (string) $consultation->id);
             }
         });
@@ -96,7 +108,8 @@ class ConsultationController extends Controller
     {
         return view('admin.consultations.show', [
             'consultation' => $consultation->load('service', 'attachments'),
-            'statuses' => Consultation::followUpStatuses($request->user()->role),
+            'statuses' => $consultation->nextStatuses($request->user()->role),
+            'histories' => $consultation->histories()->latest('id')->paginate(15, ['*'], 'riwayat'),
         ]);
     }
 
@@ -114,6 +127,38 @@ class ConsultationController extends Controller
         ]);
     }
 
+    public function edit(Consultation $consultation): View
+    {
+        return view('admin.consultations.edit', [
+            'consultation' => $consultation,
+            'services' => Service::orderBy('title')->get(['id', 'title']),
+            'levels' => Consultation::LEVELS,
+        ]);
+    }
+
+    public function updateIdentity(Request $request, Consultation $consultation): RedirectResponse
+    {
+        $data = WhatsAppConsultation::validate($request->except('admin_notes'));
+        unset($data['admin_notes']);
+        $request->validate(['confirm_duplicate' => ['nullable', 'boolean']]);
+
+        DB::transaction(function () use ($request, $consultation, $data) {
+            ConsultationIntake::lock();
+            $client = Consultation::lockForUpdate()->findOrFail($consultation->id);
+            if ($client->whatsapp_normalized !== $data['whatsapp']) {
+                ConsultationIntake::check([$data], $request->boolean('confirm_duplicate'), $client->id);
+            }
+            $client->fill($data);
+            if ($client->isDirty()) {
+                $changed = array_keys($client->getDirty());
+                $client->save();
+                $client->recordHistory('identity_updated', $request->user(), implode(', ', $changed));
+            }
+        });
+
+        return redirect()->route('admin.consultations.show', $consultation)->with('status', 'Identitas klien diperbarui.');
+    }
+
     public function update(Request $request, Consultation $consultation): RedirectResponse
     {
         $data = $request->validate([
@@ -121,32 +166,54 @@ class ConsultationController extends Controller
             'admin_notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        // An empty selection means save the notes without changing the current status.
-        if (empty($data['status'])) {
-            unset($data['status']);
-        }
-        $consultation->update($data);
+        DB::transaction(function () use ($request, $consultation, $data) {
+            $client = Consultation::lockForUpdate()->findOrFail($consultation->id);
+            $target = $data['status'] ?? null;
+            if ($target && !array_key_exists($target, $client->nextStatuses($request->user()->role))) {
+                throw ValidationException::withMessages(['status' => 'Perubahan status tidak sesuai urutan atau hak akses. Muat ulang detail klien.']);
+            }
+            if ($target) {
+                $from = $client->status;
+                $client->status = $target;
+                $client->recordHistory('status_changed', $request->user(), from: $from, to: $target);
+            }
+            $note = trim((string) ($data['admin_notes'] ?? ''));
+            if ($note !== '') {
+                $client->admin_notes = $note; // latest note remains available to existing listings/exports
+                $client->recordHistory('note_added', $request->user(), $note);
+            }
+            $client->save();
+        });
 
-        return back()->with('status', 'Konsultasi diperbarui.');
+        return back()->with('status', 'Tindak lanjut disimpan.');
     }
 
-    public function destroy(Consultation $consultation): RedirectResponse
+    /** The old DELETE endpoint now archives rather than permanently deleting client records. */
+    public function destroy(Request $request, Consultation $consultation): RedirectResponse
     {
-        $paths = DB::transaction(function () use ($consultation) {
-            $paths = $consultation->attachments()->pluck('path')->all();
-            $consultation->delete();
-
-            return $paths;
+        DB::transaction(function () use ($request, $consultation) {
+            $client = Consultation::lockForUpdate()->findOrFail($consultation->id);
+            $client->recordHistory('archived', $request->user());
+            $client->delete();
         });
-        ConsultationAttachments::cleanup($paths);
+        return redirect()->route('admin.consultations.index')->with('status', 'Konsultasi diarsipkan.');
+    }
 
-        return redirect()->route('admin.consultations.index')->with('status', 'Konsultasi dihapus.');
+    public function restore(Request $request, int $consultation): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $consultation) {
+            ConsultationIntake::lock();
+            $client = Consultation::onlyTrashed()->lockForUpdate()->findOrFail($consultation);
+            $client->restore();
+            $client->recordHistory('restored', $request->user());
+        });
+        return redirect()->route('admin.consultations.show', $consultation)->with('status', 'Konsultasi dipulihkan.');
     }
 
     /** Unduh CSV (bisa dibuka di Excel) sesuai filter yang sedang aktif. */
     public function export(Request $request): StreamedResponse
     {
-        $rows = $this->filtered($request)->get();
+        $rows = $this->filtered($request)->lazy(200);
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
@@ -164,19 +231,21 @@ class ConsultationController extends Controller
         }, 'konsultasi-scriptiva-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    private function filtered(Request $request)
+    private function filtered(Request $request, bool $archived = false)
     {
         $search = trim((string) $request->query('q'));
         $status = $request->query('status');
 
         return Consultation::with('service')
+            ->when($archived, fn ($q) => $q->onlyTrashed())
             ->when(array_key_exists((string) $status, Consultation::STATUSES), fn ($q) => $q->where('status', $status))
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('name', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%")
                 ->orWhere('whatsapp', 'like', "%{$search}%")
+                ->when(WhatsAppConsultation::normalizePhone($search), fn ($q, $phone) => $q->orWhere('whatsapp_normalized', $phone))
                 ->orWhere('topic', 'like', "%{$search}%")
                 ->orWhere('institution', 'like', "%{$search}%")))
-            ->latest();
+            ->latest()->orderByDesc('id');
     }
 }
