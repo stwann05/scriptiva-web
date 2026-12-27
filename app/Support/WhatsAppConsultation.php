@@ -96,7 +96,8 @@ class WhatsAppConsultation
                 self::fail('Header CSV tidak valid. Unduh template dan gunakan kolom nama serta whatsapp.');
             }
 
-            $services = Service::pluck('id', 'slug');
+            $services = Service::query()
+            ->get(['id', 'slug', 'title']);
             $rows = [];
             $errors = [];
             $record = 1;
@@ -118,12 +119,27 @@ class WhatsAppConsultation
                     $input[self::CSV_COLUMNS[$column]] = $value;
                 }
                 $slug = trim((string) ($input['service_id'] ?? ''));
-                if ($slug !== '') {
-                    if (!$services->has($slug)) {
-                        $errors[] = "Baris data {$record}: kode layanan tidak ditemukan.";
+                $serviceValue = trim((string) ($input['service_id'] ?? ''));
+
+                if ($serviceValue !== '') {
+                    $normalize = fn ($value) => mb_strtolower(
+                        preg_replace('/\s+/u', ' ', trim((string) $value))
+                    );
+
+                    $searchValue = $normalize($serviceValue);
+
+                    $matchedServices = $services->filter(
+                        fn ($service) =>
+                            $normalize($service->slug) === $searchValue ||
+                            $normalize($service->title) === $searchValue
+                    );
+
+                    if ($matchedServices->count() !== 1) {
+                        $errors[] = "Baris data {$record}: layanan '{$serviceValue}' tidak ditemukan atau memiliki kecocokan ganda.";
                         continue;
                     }
-                    $input['service_id'] = $services->get($slug);
+
+                    $input['service_id'] = $matchedServices->first()->id;
                 }
                 try {
                     $rows[] = self::validate($input);
