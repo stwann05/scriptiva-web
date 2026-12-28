@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AdminAccess;
 use App\Models\Webinar;
 use App\Models\WebinarOrder;
 use App\Models\WebinarPackage;
 use App\Models\WebinarSession;
+use App\Support\WebinarInvoice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,7 @@ class WebinarController extends Controller
 {
     public function index()
     {
-        return view('admin.webinars.index', ['webinars' => Webinar::withCount('orders')->latest()->paginate(20)]);
+        return view('admin.webinars.index', ['webinars' => Webinar::query()->when(AdminAccess::allows(auth()->user()->role, 'admin.webinars.orders.index'), fn ($q) => $q->withCount('orders'))->latest()->paginate(20)]);
     }
 
     public function create()
@@ -178,6 +180,20 @@ class WebinarController extends Controller
         return back()->with('status', 'Hasil verifikasi disimpan.');
     }
 
+    public function invoice(Request $request, Webinar $webinar, WebinarOrder $order)
+    {
+        $order = $webinar->orders()->findOrFail($order->id);
+        $request->validate(['confirm_invoice' => 'accepted']);
+        $result = app(WebinarInvoice::class)->send($order, $request->user());
+
+        return back()->with('status', match ($result) {
+            'accepted' => 'Invoice diterima server email.',
+            'not_configured' => 'Pengiriman belum aktif. Hubungi Super Admin untuk mengatur akun dan SMTP webinar.',
+            'already_processed' => 'Invoice sudah diterima server email atau sedang diproses. Periksa riwayat.',
+            default => 'Pengiriman belum terkonfirmasi. Periksa SMTP sebelum mencoba kembali.',
+        });
+    }
+
     public function export(Webinar $webinar)
     {
         return response()->streamDownload(function () use ($webinar) {
@@ -186,7 +202,7 @@ class WebinarController extends Controller
             fputcsv($out, ['Order ID', 'Nama', 'Email', 'WhatsApp', 'Program Studi', 'Jenjang', 'Semester', 'Paket', 'Total', 'Status'], ';', '"', '');
             foreach ($webinar->orders()->orderBy('id')->lazy(200) as $o) {
                 $cells = [$o->code, $o->name, $o->email, $o->whatsapp, $o->study_program, WebinarOrder::LEVELS[$o->education_level], WebinarOrder::SEMESTERS[$o->semester], implode(', ', array_column($o->items, 'name')), $o->total_amount, WebinarOrder::STATUSES[$o->status]];
-                fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[\s]*[=+@-]/u',$v) ? "'".$v : $v,$cells), ';', '"', '');
+                fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[\s]*[=+@-]/u', $v) ? "'".$v : $v, $cells), ';', '"', '');
             } fclose($out);
         }, 'peserta-webinar-'.$webinar->id.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
     }

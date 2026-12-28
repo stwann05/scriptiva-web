@@ -1,5 +1,5 @@
 <x-admin.layout :title="'Peserta: '.$webinar->title">
-    <x-slot:actions><a class="btn-outline" href="{{ route('admin.webinars.show',$webinar) }}">Kembali</a><a class="btn-primary" href="{{ route('admin.webinars.orders.export',$webinar) }}">Ekspor CSV</a></x-slot:actions>
+    <x-slot:actions><a class="btn-outline" href="{{ route('admin.webinars.index') }}">Kembali</a>@if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.export'))<a class="btn-primary" href="{{ route('admin.webinars.orders.export',$webinar) }}">Ekspor CSV</a>@endif</x-slot:actions>
     <form method="GET" class="card flex flex-wrap items-end gap-3 mb-4">
         <x-admin.input name="q" label="Cari nama, email, Order ID" :value="request('q')" />
         <x-admin.select name="status" label="Status" :options="\App\Models\WebinarOrder::STATUSES" :value="request('status')" placeholder="Semua status" />

@@ -9,13 +9,13 @@ use App\Models\ConsultationAttachment;
 use App\Models\Service;
 use App\Support\ConsultationAttachments;
 use App\Support\ConsultationIntake;
-use Illuminate\Validation\ValidationException;
 use App\Support\WhatsAppConsultation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -24,7 +24,7 @@ class ConsultationController extends Controller
     public function index(Request $request): View
     {
         $archived = $request->boolean('archived');
-        abort_if($archived && !AdminAccess::allows($request->user()->role, 'admin.consultations.restore'), 403);
+        abort_if($archived && ! AdminAccess::allows($request->user()->role, 'admin.consultations.restore'), 403);
         $consultations = $this->filtered($request, $archived)
             ->with('attachments:id,consultation_id,original_name')
             ->paginate(20)->withQueryString();
@@ -50,6 +50,7 @@ class ConsultationController extends Controller
         $data = WhatsAppConsultation::validate($request->all());
         $request->validate(['confirm_duplicate' => ['nullable', 'boolean']]);
         $files = $request->validate(ConsultationAttachments::rules())['attachments'] ?? [];
+        abort_if($files && ! AdminAccess::allows($request->user()->role, 'admin.consultations.attachments.store'), 403);
         $storedPaths = [];
 
         try {
@@ -169,7 +170,7 @@ class ConsultationController extends Controller
         DB::transaction(function () use ($request, $consultation, $data) {
             $client = Consultation::lockForUpdate()->findOrFail($consultation->id);
             $target = $data['status'] ?? null;
-            if ($target && !array_key_exists($target, $client->nextStatuses($request->user()->role))) {
+            if ($target && ! array_key_exists($target, $client->nextStatuses($request->user()->role))) {
                 throw ValidationException::withMessages(['status' => 'Perubahan status tidak sesuai urutan atau hak akses. Muat ulang detail klien.']);
             }
             if ($target) {
@@ -196,6 +197,7 @@ class ConsultationController extends Controller
             $client->recordHistory('archived', $request->user());
             $client->delete();
         });
+
         return redirect()->route('admin.consultations.index')->with('status', 'Konsultasi diarsipkan.');
     }
 
@@ -207,6 +209,7 @@ class ConsultationController extends Controller
             $client->restore();
             $client->recordHistory('restored', $request->user());
         });
+
         return redirect()->route('admin.consultations.show', $consultation)->with('status', 'Konsultasi dipulihkan.');
     }
 

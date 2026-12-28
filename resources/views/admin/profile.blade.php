@@ -12,7 +12,7 @@
 <div class="svp">
     <section class="wide card intro">
         <div><h2>{{ $me->name }}</h2><p>{{ $me->email }}</p></div>
-        <span class="role">{{ \App\Http\Middleware\AdminAccess::ROLES[$me->role] }}</span>
+        <span class="role">{{ \App\Support\AdminPermissions::roles()[$me->role] ?? $me->role }}</span>
     </section>
     @if ($pending)
         <form class="wide card" method="POST" action="{{ route('admin.profile.verify') }}">

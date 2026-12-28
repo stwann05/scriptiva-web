@@ -49,8 +49,10 @@
                                     <p class="break-all text-sm font-semibold text-navy">{{ $attachment->original_name }}</p>
                                     <p class="mt-1 text-xs text-navy/60">{{ number_format($attachment->size / 1024, 1, ',', '.') }} KB</p>
                                 </div>
+                                @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.consultations.attachments.download'))
                                 <a href="{{ route('admin.consultations.attachments.download', [$consultation, $attachment]) }}"
                                     class="btn-outline !py-2 text-xs">Unduh</a>
+                                @endif
                                 @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.attachments.update'))
                                     <details class="w-full text-sm">
                                         <summary class="cursor-pointer font-semibold text-ocean">Ganti dokumen</summary>
@@ -93,6 +95,7 @@
         </div>
 
         <div class="space-y-6">
+            @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.consultations.update'))
             <form method="POST" action="{{ route('admin.consultations.update', $consultation) }}" class="card space-y-4">
                 @csrf
                 @method('PUT')
@@ -110,6 +113,7 @@
                 <x-admin.textarea name="admin_notes" label="Tambahkan catatan internal" rows="4" maxlength="5000" help="Catatan sebelumnya tetap tersimpan di riwayat." />
                 <button class="btn-primary w-full">Simpan</button>
             </form>
+            @endif
 
             @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.destroy'))
             <div class="card">
@@ -152,5 +156,7 @@
         </div>
         {{ $histories->links() }}
     </section>
+    @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.consultations.email'))
     @include('admin.consultations.contact-tools')
+    @endif
 </x-admin.layout>

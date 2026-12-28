@@ -14,9 +14,9 @@ class WebinarOrder extends Model
 
     protected $fillable = ['code', 'name', 'email', 'whatsapp', 'study_program', 'education_level', 'semester', 'items', 'total_amount', 'payment_method', 'status', 'proof_path', 'proof_name', 'proof_submitted_at', 'verified_by', 'reviewed_at', 'review_note', 'consented_at'];
 
-    protected $attributes = ['status' => 'awaiting_payment'];
+    protected $attributes = ['status' => 'awaiting_payment', 'invoice_mail_status' => 'not_sent'];
 
-    protected $casts = ['items' => 'array', 'payment_method' => 'array', 'proof_submitted_at' => 'datetime', 'reviewed_at' => 'datetime', 'consented_at' => 'datetime'];
+    protected $casts = ['items' => 'array', 'payment_method' => 'array', 'proof_submitted_at' => 'datetime', 'reviewed_at' => 'datetime', 'consented_at' => 'datetime', 'invoice_mail_attempted_at' => 'datetime', 'invoice_mail_sent_at' => 'datetime'];
 
     public function webinar()
     {

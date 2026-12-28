@@ -196,3 +196,66 @@ privasi sebelum mencentang Publikasikan kelas dan Buka pendaftaran.
 ```bash
 php artisan test --filter=WebinarRegistrationTest
 ```
+
+## Pembaruan: invoice webinar dan Kelola Akses
+
+Setelah backup database, terapkan patch, jalankan `php artisan migrate`, lalu
+`php artisan optimize:clear`, `npm run build` dan `php artisan test`.
+
+### Hak akses dinamis
+
+- Buka **Kelola Akses** (`/admin/kelola-akses`) sebagai Super Admin.
+- Role bawaan mempertahankan izin lama. Role baru Admin Webinar memiliki izin
+  pengelolaan kelas, peserta, bukti transfer, verifikasi, ekspor dan invoice.
+- Buat role lain di Kelola Akses atau gunakan opsi **Lainnya** pada formulir
+  pengguna. Role baru tidak mendapat akses modul sampai diberi izin.
+- Pilih izin per role (semua akun pada role tersebut mengikuti pengaturan).
+  Izin lihat pendukung ditambahkan otomatis jika tindakan membutuhkannya.
+- Super Admin selalu memiliki akses penuh; pembuatan/perubahan/penghapusan
+  akun, perubahan izin dan pilihan pengirim tidak dapat didelegasikan.
+  Dashboard/logout selalu tersedia. Perubahan izin membatalkan sesi role
+  terkait; pengguna perlu masuk kembali. Status klien tetap mengikuti urutan
+  dan izin tindak lanjut. Rute baru harus dipetakan secara eksplisit oleh
+  pengembang agar bisa didelegasikan; rute yang belum dipetakan ditolak.
+- Migrasi mempertahankan semua akun, klien, webinar dan pesanan. Jangan rollback
+  migrasi ini tanpa rencana pemulihan karena role dan riwayat email bisa hilang.
+
+### Mengaktifkan email invoice webinar
+
+1. Buat akun panel ber-role **Admin Webinar** (atau role lain yang memiliki
+   izin kelola kelas webinar), dengan alamat email mailbox pengirim sebenarnya.
+2. Atur SMTP khusus di file `.env` lokal / server. Contoh Gmail:
+   ```dotenv
+   WEBINAR_MAIL_SCHEME=smtp
+   WEBINAR_MAIL_HOST=smtp.gmail.com
+   WEBINAR_MAIL_PORT=587
+   WEBINAR_MAIL_USERNAME=itscriptiva@gmail.com
+   WEBINAR_MAIL_PASSWORD="isi-app-password-yang-sah-di-server"
+   WEBINAR_MAIL_FROM_ADDRESS=itscriptiva@gmail.com
+   WEBINAR_MAIL_FROM_NAME="Admin Webinar Scriptiva"
+   ```
+   Ganti alamat contoh dengan mailbox resmi yang benar. Username SMTP dan FROM
+   harus cocok dengan email akun panel. Jangan gunakan password akun panel.
+   Gunakan kredensial SMTP sah (misalnya app password bila penyedia mendukung).
+   Jangan commit .env atau credential. SMTP khusus tidak mengubah pengiriman
+   konsultasi atau reset password. Pastikan APP_URL adalah URL website yang
+   dapat diakses peserta.
+3. Jalankan `php artisan optimize:clear`. Buka Kelola Akses dan pilih akun
+   pengirim, lalu simpan. Jika akun dinonaktifkan, emailnya berubah, atau
+   izin kelola kelas dicabut, pengiriman otomatis berhenti sampai dikonfigurasi.
+4. Uji dengan email sendiri. Invoice HTML + teks memuat kode pesanan, paket,
+   jadwal dari snapshot, total, rekening terpilih, status dan tautan unggah bukti.
+   Email dikirim setelah pesanan tersimpan. Jika SMTP gagal, pesanan tetap
+   berhasil; rincian tetap terlihat pada halaman pendaftaran.
+5. Di detail peserta, status invoice membedakan belum dikirim, diproses,
+   diterima server email, atau belum terkonfirmasi. Petugas berizin bisa mencoba
+   kembali invoice yang belum berhasil; cek terlebih dahulu untuk menghindari
+   duplikasi. Status diproses yang tertahan setelah crash perlu pemeriksaan
+   manual. Diterima server email bukan jaminan masuk inbox. Gunakan mailbox
+   terautentikasi dan periksa spam/deliverability sebelum go-live.
+
+Pengujian menggunakan transport email array (tidak mengirim email nyata).
+```bash
+php artisan test --filter=DynamicAdminAccessTest
+php artisan test --filter=WebinarInvoiceTest
+```

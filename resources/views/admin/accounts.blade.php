@@ -13,11 +13,12 @@
                 </label>
                 <label>Kata sandi (minimal 12 karakter)<input class="form-input" required minlength="12" type="password" autocomplete="new-password" name="password"></label>
                 <label>Konfirmasi kata sandi<input class="form-input" required type="password" autocomplete="new-password" name="password_confirmation"></label>
-                <label>Peran<select class="form-input" name="role">
+                <div x-data="{ custom: @js(old('role') === 'other') }"><label>Peran<select class="form-input" name="role" @change="custom=$event.target.value==='other'">
                     @foreach ($roles as $key => $title)
                         <option value="{{ $key }}" @selected(old('role','telemarketing') === $key)>{{ $title }}</option>
                     @endforeach
-                </select></label>
+                    <option value="other" @selected(old('role') === 'other')>Lainnya (buat role baru)</option>
+                </select></label><label x-show="custom" x-cloak>Nama role<input class="form-input" name="custom_role" maxlength="60" value="{{ old('custom_role') }}" :required="custom" :disabled="!custom"></label></div>
                 <button class="btn-primary self-end">Buat akun aktif</button>
             </form>
         </details>
@@ -44,14 +45,16 @@
                 </div>
                 @if ($manage && !auth()->user()->is($user))
                     <div class="flex flex-wrap items-center gap-2">
-                    <form class="flex flex-wrap items-center gap-2" method="POST" action="{{ route('admin.users.update', $user) }}" onsubmit="return confirm('Simpan perubahan akses? Pengguna perlu masuk kembali jika akses berubah.')">
+                    <form x-data="{ custom: false }" class="flex flex-wrap items-center gap-2" method="POST" action="{{ route('admin.users.update', $user) }}" onsubmit="return confirm('Simpan perubahan akses? Pengguna perlu masuk kembali jika akses berubah.')">
                         @csrf
                         @method('PATCH')
-                        <select class="form-input !w-auto" aria-label="Peran {{ $user->name }}" name="role">
+                        <select class="form-input !w-auto" aria-label="Peran {{ $user->name }}" name="role" @change="custom=$event.target.value==='other'">
                             @foreach ($roles as $key => $title)
                                 <option value="{{ $key }}" @selected($user->role === $key)>{{ $title }}</option>
                             @endforeach
+                            <option value="other">Lainnya (buat role baru)</option>
                         </select>
+                        <input x-show="custom" x-cloak class="form-input !w-auto" name="custom_role" placeholder="Nama role" maxlength="60" :required="custom" :disabled="!custom">
                         <select class="form-input !w-auto" aria-label="Status {{ $user->name }}" name="is_active">
                             <option value="1" @selected($user->is_active)>Aktif</option>
                             <option value="0" @selected(!$user->is_active)>Nonaktif</option>

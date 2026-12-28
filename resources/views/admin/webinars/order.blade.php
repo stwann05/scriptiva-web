@@ -11,14 +11,25 @@
         </section>
         <section class="card space-y-3">
             <h2 class="font-semibold text-lg">Pembayaran</h2>
+            <div class="rounded-lg bg-mist-50 p-3 space-y-2 text-sm">
+                <strong>Email invoice: {{ ['not_sent'=>'Belum dikirim','sending'=>'Sedang diproses / belum terkonfirmasi','accepted'=>'Diterima server email','failed'=>'Belum terkonfirmasi'][$order->invoice_mail_status] ?? 'Belum dikirim' }}</strong>
+                @if ($order->invoice_mail_from)<p>Pengirim: {{ $order->invoice_mail_from }}</p>@endif
+                @if ($order->invoice_mail_sent_at)<p>Waktu: {{ $order->invoice_mail_sent_at->format('d/m/Y H:i') }} WIB</p>@endif
+                @if (in_array($order->invoice_mail_status,['not_sent','failed'],true) && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.invoice'))
+                    <form method="POST" action="{{ route('admin.webinars.orders.invoice',[$webinar,$order]) }}" onsubmit="return confirm('Pastikan invoice belum diterima peserta sebelum mengirim kembali. Lanjutkan?')">@csrf
+                        <input type="hidden" name="confirm_invoice" value="1">
+                        <button class="btn-outline">Kirim invoice</button>
+                    </form>
+                @endif
+            </div>
             <p class="text-lg font-bold">Rp{{ number_format($order->total_amount,0,',','.') }}</p>
             <p>{{ \App\Models\WebinarOrder::STATUSES[$order->status] }}</p>
             <p class="text-sm">{{ $order->payment_method['label'] }} · {{ $order->payment_method['number'] }} · {{ $order->payment_method['holder'] }}</p>
-            @if ($order->proof_path)
+            @if ($order->proof_path && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.proof'))
                 <a class="btn-outline" href="{{ route('admin.webinars.orders.proof',[$webinar,$order]) }}">Unduh bukti transfer</a>
                 <p class="text-xs text-navy/60">Dikirim {{ $order->proof_submitted_at?->format('d/m/Y H:i') }}</p>
             @endif
-            @if ($order->status==='submitted' && $order->proof_path)
+            @if ($order->status==='submitted' && $order->proof_path && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.review'))
                 <form method="POST" class="space-y-3 border-t border-mist pt-3" action="{{ route('admin.webinars.orders.review',[$webinar,$order]) }}">
                     @csrf @method('PATCH')
                     <input type="hidden" name="proof_version" value="{{ hash('sha256',$order->proof_path) }}">

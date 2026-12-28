@@ -1,7 +1,7 @@
 @props(['title' => 'Dashboard', 'actions' => null])
 
 @php
-    $newCount = \App\Models\Consultation::where('status', 'baru')->count();
+    $newCount = \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.consultations.index') ? \App\Models\Consultation::where('status', 'baru')->count() : 0;
     $menu = [
         ['Dashboard', 'admin.dashboard', 'admin.dashboard', 'chart'],
         ['Konsultasi', 'admin.consultations.index', 'admin.consultations.*', 'mail'],
@@ -12,6 +12,7 @@
         ['FAQ', 'admin.faqs.index', 'admin.faqs.*', 'check'],
         ['Portofolio', 'admin.portfolio.index', 'admin.portfolio.*', 'graduation'],
     ];
+    $menu[] = ['Kelola Akses', 'admin.access.index', 'admin.access.*', 'check'];
     $menu[] = ['Manajemen Pengguna', 'admin.users.index', 'admin.users.*', 'book'];
     $menu[] = ['Log Aktivitas', 'admin.activities.index', 'admin.activities.*', 'document'];
     $menu[] = ['Profil Saya', 'admin.profile.show', 'admin.profile.*', 'document'];

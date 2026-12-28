@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Webinar;
 use App\Models\WebinarOrder;
 use App\Models\WebinarPackage;
+use App\Support\WebinarInvoice;
 use App\Support\WhatsAppConsultation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +90,15 @@ class WebinarController extends Controller
             return $order;
         });
 
-        return redirect()->route('webinars.show', $slug)->with('webinar_order', ['code' => $order->code, 'total' => $order->total_amount, 'payment' => $order->payment_method]);
+        // Registration remains successful even if SMTP is unavailable.
+        try {
+            $invoiceStatus = app(WebinarInvoice::class)->send($order);
+        } catch (\Throwable $error) {
+            logger()->warning('Status email invoice belum terkonfirmasi', ['order_id' => $order->id, 'jenis' => get_class($error)]);
+            $invoiceStatus = 'failed';
+        }
+
+        return redirect()->route('webinars.show', $slug)->with('invoice_status', $invoiceStatus)->with('webinar_order', ['code' => $order->code, 'total' => $order->total_amount, 'payment' => $order->payment_method]);
     }
 
     public function proof(Request $request)
@@ -122,6 +131,6 @@ class WebinarController extends Controller
             Storage::disk('local')->delete($old);
         }
 
-        return back()->with('proof_success','Bukti pembayaran diterima untuk verifikasi manual.');
+        return back()->with('proof_success', 'Bukti pembayaran diterima untuk verifikasi manual.');
     }
 }
