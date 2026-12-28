@@ -68,6 +68,20 @@
                                 </form>
                             @endif
                         </div>
+                    @elseif ($event->event === 'Pembayaran diverifikasi')
+                        <div class="mt-2 rounded-lg bg-mist-50 p-3 text-sm space-y-2">
+                            <p><strong>Email konfirmasi pembayaran: {{ ['not_sent'=>'Belum dikirim','sending'=>'Sedang diproses / belum terkonfirmasi','accepted'=>'Diterima server email','failed'=>'Belum terkonfirmasi'][$event->confirmation_mail_status] ?? 'Belum dikirim' }}</strong></p>
+                            @if ($event->confirmation_mail_from)<p>Pengirim: {{ $event->confirmation_mail_from }}</p>@endif
+                            @if ($event->confirmation_mail_sent_at)<p>Waktu: {{ $event->confirmation_mail_sent_at->format('d/m/Y H:i') }} WIB</p>
+                            @elseif ($event->confirmation_mail_attempted_at)<p>Percobaan terakhir: {{ $event->confirmation_mail_attempted_at->format('d/m/Y H:i') }} WIB</p>@endif
+                            @if ($order->status === 'verified' && $event->id === $events->firstWhere('event','Pembayaran diverifikasi')?->id && in_array($event->confirmation_mail_status,[null,'not_sent','failed'],true) && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.confirmation_email'))
+                                <form method="POST" action="{{ route('admin.webinars.orders.confirmation_email',[$webinar,$order,$event]) }}" onsubmit="return confirm('Pastikan peserta belum menerima email konfirmasi pembayaran. Lanjutkan pengiriman?')">
+                                    @csrf
+                                    <input type="hidden" name="confirm_payment_email" value="1">
+                                    <button class="btn-outline">Kirim email konfirmasi pembayaran</button>
+                                </form>
+                            @endif
+                        </div>
                     @endif
                 </div>
             @endforeach

@@ -29,7 +29,7 @@ class AdminPermissions
             'webinar.classes' => ['Kelola kelas, jadwal, paket dan rekening', ['admin.webinars.index', 'admin.webinars.create', 'admin.webinars.store', 'admin.webinars.show', 'admin.webinars.update', 'admin.webinars.sessions.store', 'admin.webinars.sessions.update', 'admin.webinars.packages.store', 'admin.webinars.packages.update']],
             'webinar.participants' => ['Lihat peserta dan pesanan', ['admin.webinars.index', 'admin.webinars.orders.index', 'admin.webinars.orders.show']],
             'webinar.proof' => ['Unduh bukti pembayaran', ['admin.webinars.orders.proof']],
-            'webinar.review' => ['Verifikasi atau tolak pembayaran', ['admin.webinars.orders.review', 'admin.webinars.orders.rejection_email']],
+            'webinar.review' => ['Verifikasi atau tolak pembayaran', ['admin.webinars.orders.review', 'admin.webinars.orders.rejection_email', 'admin.webinars.orders.confirmation_email']],
             'webinar.export' => ['Ekspor peserta', ['admin.webinars.orders.export']],
             'webinar.invoice' => ['Kirim ulang invoice yang belum berhasil', ['admin.webinars.orders.invoice']],
         ],

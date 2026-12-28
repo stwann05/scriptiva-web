@@ -123,7 +123,9 @@ class WebinarRejectionEmailTest extends TestCase
         $this->assertSame(2, $o->events()->where('event', 'Bukti ditolak')->where('rejection_mail_status', 'accepted')->count());
         $this->upload($o);
         $this->review($w, $o, 'verified');
-        $this->assertCount(2, $messages);
+        $this->assertCount(3, $messages);
+        $this->assertStringContainsString('[Pembelian Berhasil]', $messages->last()->getOriginalMessage()->getSubject());
+        $this->assertSame(2, $o->events()->where('event', 'Bukti ditolak')->where('rejection_mail_status', 'accepted')->count());
         $this->assertSame('verified', $o->fresh()->status);
     }
 }

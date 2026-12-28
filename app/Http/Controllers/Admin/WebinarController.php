@@ -10,6 +10,7 @@ use App\Models\WebinarOrderEvent;
 use App\Models\WebinarPackage;
 use App\Models\WebinarSession;
 use App\Support\WebinarInvoice;
+use App\Support\WebinarPaymentConfirmation;
 use App\Support\WebinarRejectionNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -184,7 +185,7 @@ class WebinarController extends Controller
             return back()->with('status', 'Bukti ditolak. '.$this->rejectionMailMessage(app(WebinarRejectionNotification::class)->send($order, $event)));
         }
 
-        return back()->with('status', 'Hasil verifikasi disimpan.');
+        return back()->with('status', 'Pembayaran terverifikasi. '.$this->confirmationMailMessage(app(WebinarPaymentConfirmation::class)->send($order, $event)));
     }
 
     public function rejectionEmail(Request $request, Webinar $webinar, WebinarOrder $order, WebinarOrderEvent $event)
@@ -204,6 +205,26 @@ class WebinarController extends Controller
             'stale' => 'Penolakan ini tidak lagi berlaku. Periksa status terbaru pesanan.',
             'already_processed' => 'Email penolakan sudah diterima server email atau sedang diproses.',
             default => 'Pengiriman email penolakan belum terkonfirmasi. Periksa riwayat sebelum mencoba kembali.',
+        };
+    }
+
+    public function confirmationEmail(Request $request, Webinar $webinar, WebinarOrder $order, WebinarOrderEvent $event)
+    {
+        $order = $webinar->orders()->findOrFail($order->id);
+        $event = $order->events()->where('event', 'Pembayaran diverifikasi')->findOrFail($event->id);
+        $request->validate(['confirm_payment_email' => 'accepted']);
+
+        return back()->with('status', $this->confirmationMailMessage(app(WebinarPaymentConfirmation::class)->send($order, $event)));
+    }
+
+    private function confirmationMailMessage(string $result): string
+    {
+        return match ($result) {
+            'accepted' => 'Email konfirmasi pembayaran diterima server email.',
+            'not_configured' => 'Email konfirmasi belum dikirim. Hubungi Super Admin untuk mengatur SMTP dan akun pengirim.',
+            'stale' => 'Pesanan tidak memiliki verifikasi pembayaran yang berlaku. Periksa status terbaru.',
+            'already_processed' => 'Email konfirmasi sudah diterima server email atau sedang diproses.',
+            default => 'Pengiriman email konfirmasi belum terkonfirmasi. Periksa riwayat sebelum mencoba kembali.',
         };
     }
 
