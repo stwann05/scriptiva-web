@@ -103,6 +103,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/webinar/{webinar}/peserta/{order}', [Admin\WebinarController::class, 'orderShow'])->name('webinars.orders.show');
         Route::get('/webinar/{webinar}/peserta/{order}/bukti', [Admin\WebinarController::class, 'proof'])->name('webinars.orders.proof');
         Route::post('/webinar/{webinar}/peserta/{order}/invoice', [Admin\WebinarController::class, 'invoice'])->middleware('throttle:5,1,invoice')->name('webinars.orders.invoice');
+        Route::post('/webinar/{webinar}/peserta/{order}/penolakan/{event}/email', [Admin\WebinarController::class, 'rejectionEmail'])->middleware('throttle:5,1,rejection')->name('webinars.orders.rejection_email');
         Route::patch('/webinar/{webinar}/peserta/{order}', [Admin\WebinarController::class, 'review'])->name('webinars.orders.review');
 
         Route::resource('artikel', Admin\ArticleController::class)

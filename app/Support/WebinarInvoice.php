@@ -31,12 +31,22 @@ class WebinarInvoice
             && strcasecmp((string) $smtp['username'], (string) config('webinar_mail.from_address')) === 0;
     }
 
-    /** Invoked only after the registration transaction has committed. */
-    public function send(WebinarOrder $order, ?User $actor = null): string
+    public static function sender(): ?User
     {
         $id = DB::table('webinar_mail_settings')->where('id', 1)->value('sender_user_id');
         $sender = $id ? User::find($id) : null;
         if (! self::configured() || ! $sender || ! self::eligible($sender) || ! self::matchingEmail($sender)) {
+            return null;
+        }
+
+        return $sender;
+    }
+
+    /** Invoked only after the registration transaction has committed. */
+    public function send(WebinarOrder $order, ?User $actor = null): string
+    {
+        $sender = self::sender();
+        if (! $sender) {
             return 'not_configured';
         }
 

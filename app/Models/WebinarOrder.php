@@ -28,8 +28,8 @@ class WebinarOrder extends Model
         return $this->hasMany(WebinarOrderEvent::class);
     }
 
-    public function record(string $event, ?User $actor = null, ?string $note = null): void
+    public function record(string $event, ?User $actor = null, ?string $note = null): WebinarOrderEvent
     {
-        $this->events()->create(['actor_id' => $actor?->id, 'actor_name' => $actor?->name, 'event' => $event, 'note' => $note, 'created_at' => now()]);
+        return $this->events()->create(['actor_id' => $actor?->id, 'actor_name' => $actor?->name, 'event' => $event, 'note' => $note, 'created_at' => now()]);
     }
 }

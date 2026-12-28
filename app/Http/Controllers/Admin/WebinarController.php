@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\AdminAccess;
 use App\Models\Webinar;
 use App\Models\WebinarOrder;
+use App\Models\WebinarOrderEvent;
 use App\Models\WebinarPackage;
 use App\Models\WebinarSession;
 use App\Support\WebinarInvoice;
+use App\Support\WebinarRejectionNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -168,16 +170,41 @@ class WebinarController extends Controller
     public function review(Request $request, Webinar $webinar, WebinarOrder $order)
     {
         $data = $request->validate(['decision' => 'required|in:verified,rejected', 'note' => 'nullable|required_if:decision,rejected|string|max:2000', 'proof_version' => 'required|string|size:64']);
-        DB::transaction(function () use ($request, $webinar, $order, $data) {
+        $event = DB::transaction(function () use ($request, $webinar, $order, $data) {
             $o = $webinar->orders()->lockForUpdate()->findOrFail($order->id);
             if ($o->status !== 'submitted' || ! $o->proof_path || ! Storage::disk('local')->exists($o->proof_path) || ! hash_equals(hash('sha256', $o->proof_path), $data['proof_version'])) {
                 throw ValidationException::withMessages(['decision' => 'Bukti telah berubah atau tidak lagi menunggu verifikasi. Muat ulang halaman.']);
             }
             $o->update(['status' => $data['decision'], 'verified_by' => $request->user()->id, 'reviewed_at' => now(), 'review_note' => $data['note'] ?? null]);
-            $o->record($data['decision'] === 'verified' ? 'Pembayaran diverifikasi' : 'Bukti ditolak', $request->user(), $data['note'] ?? null);
+
+            return $o->record($data['decision'] === 'verified' ? 'Pembayaran diverifikasi' : 'Bukti ditolak', $request->user(), $data['note'] ?? null);
         });
 
+        if ($data['decision'] === 'rejected') {
+            return back()->with('status', 'Bukti ditolak. '.$this->rejectionMailMessage(app(WebinarRejectionNotification::class)->send($order, $event)));
+        }
+
         return back()->with('status', 'Hasil verifikasi disimpan.');
+    }
+
+    public function rejectionEmail(Request $request, Webinar $webinar, WebinarOrder $order, WebinarOrderEvent $event)
+    {
+        $order = $webinar->orders()->findOrFail($order->id);
+        $event = $order->events()->where('event', 'Bukti ditolak')->findOrFail($event->id);
+        $request->validate(['confirm_rejection' => 'accepted']);
+
+        return back()->with('status', $this->rejectionMailMessage(app(WebinarRejectionNotification::class)->send($order, $event)));
+    }
+
+    private function rejectionMailMessage(string $result): string
+    {
+        return match ($result) {
+            'accepted' => 'Email penolakan diterima server email.',
+            'not_configured' => 'Email penolakan belum dikirim. Hubungi Super Admin untuk mengatur SMTP dan akun pengirim.',
+            'stale' => 'Penolakan ini tidak lagi berlaku. Periksa status terbaru pesanan.',
+            'already_processed' => 'Email penolakan sudah diterima server email atau sedang diproses.',
+            default => 'Pengiriman email penolakan belum terkonfirmasi. Periksa riwayat sebelum mencoba kembali.',
+        };
     }
 
     public function invoice(Request $request, Webinar $webinar, WebinarOrder $order)

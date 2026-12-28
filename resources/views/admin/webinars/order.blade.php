@@ -50,7 +50,27 @@
         </section>
         <section class="card space-y-3">
             <h2 class="font-semibold text-lg">Riwayat pesanan</h2>
-            @foreach ($events as $event)<div class="border-b border-mist pb-2"><p class="font-medium">{{ $event->event }}</p><p class="text-xs text-navy/60">{{ $event->created_at?->format('d/m/Y H:i') }} · {{ $event->actor_name ?? 'Peserta' }}</p>@if ($event->note)<p class="text-sm whitespace-pre-wrap">{{ $event->note }}</p>@endif</div>@endforeach
+            @foreach ($events as $event)
+                <div class="border-b border-mist pb-2">
+                    <p class="font-medium">{{ $event->event }}</p>
+                    <p class="text-xs text-navy/60">{{ $event->created_at?->format('d/m/Y H:i') }} · {{ $event->actor_name ?? 'Peserta' }}</p>
+                    @if ($event->note)<p class="text-sm whitespace-pre-wrap">{{ $event->note }}</p>@endif
+                    @if ($event->event === 'Bukti ditolak')
+                        <div class="mt-2 rounded-lg bg-mist-50 p-3 text-sm space-y-2">
+                            <p><strong>Email penolakan: {{ ['not_sent'=>'Belum dikirim','sending'=>'Sedang diproses / belum terkonfirmasi','accepted'=>'Diterima server email','failed'=>'Belum terkonfirmasi'][$event->rejection_mail_status] ?? 'Belum dikirim' }}</strong></p>
+                            @if ($event->rejection_mail_from)<p>Pengirim: {{ $event->rejection_mail_from }}</p>@endif
+                            @if ($event->rejection_mail_sent_at)<p>Waktu: {{ $event->rejection_mail_sent_at->format('d/m/Y H:i') }} WIB</p>@endif
+                            @if ($order->status === 'rejected' && $event->id === $events->firstWhere('event','Bukti ditolak')?->id && in_array($event->rejection_mail_status,[null,'not_sent','failed'],true) && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.rejection_email'))
+                                <form method="POST" action="{{ route('admin.webinars.orders.rejection_email',[$webinar,$order,$event]) }}" onsubmit="return confirm('Pastikan peserta belum menerima email penolakan. Lanjutkan pengiriman?')">
+                                    @csrf
+                                    <input type="hidden" name="confirm_rejection" value="1">
+                                    <button class="btn-outline">Kirim email penolakan</button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+            @endforeach
         </section>
     </div>
 </x-admin.layout>
