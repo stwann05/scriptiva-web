@@ -1,5 +1,5 @@
 <x-admin.layout title="Dashboard">
-    <div @class(['grid gap-4 sm:grid-cols-2', 'xl:grid-cols-5' => count($stats) === 5, 'xl:grid-cols-4' => count($stats) === 4])>
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach ($stats as $stat)
             @if (isset($stat['route']))
                 <a href="{{ $stat['route'] }}" @class(['card !p-5 transition hover:border-sky', '!bg-navy text-white' => $stat['accent'] ?? false])>

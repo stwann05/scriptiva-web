@@ -8,6 +8,8 @@
             <h2>1. Data yang kami kumpulkan</h2>
             <p>Nama, email, nomor WhatsApp, institusi, jenjang studi, serta informasi penelitian yang Anda kirim melalui formulir konsultasi atau saat proses layanan.</p>
 
+            <p>Untuk pendaftaran kelas atau webinar, kami juga mengumpulkan program studi, semester, pilihan paket, riwayat pesanan, persetujuan pemrosesan data, dan bukti transfer yang Anda unggah. Bukti transfer hanya digunakan untuk verifikasi pembayaran dan dapat diakses oleh Super Admin serta Supervisor.</p>
+
             <p>Untuk statistik kunjungan website, sistem mencatat pengenal sesi dalam bentuk hash serta waktu kunjungan. Statistik ini tidak menyimpan alamat IP, nama, atau nomor WhatsApp pengunjung dan hanya ditampilkan kepada pengguna panel admin yang berwenang.</p>
 
             <h2>2. Tujuan penggunaan</h2>
@@ -15,6 +17,7 @@
                 <li>Menghubungi Anda terkait permintaan konsultasi.</li>
                 <li>Menjalankan layanan pendampingan sesuai kesepakatan.</li>
                 <li>Mengirim informasi administratif (tagihan, jadwal).</li>
+                <li>Mengelola pendaftaran webinar, memverifikasi pembayaran, dan menghubungi peserta terkait kelas yang dipilih.</li>
                 <li>Menghitung kunjungan website berdasarkan sesi untuk memantau penggunaan website.</li>
             </ul>
 

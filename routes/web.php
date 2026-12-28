@@ -5,6 +5,9 @@ use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\WebinarController;
+use App\Http\Middleware\AdminAccess;
+use App\Http\Middleware\TrackWebsiteVisitor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 | Portofolio & Testimoni, Artikel/Blog, FAQ, Kontak, Kebijakan Privasi & Ketentuan.
 */
 
-Route::middleware(\App\Http\Middleware\TrackWebsiteVisitor::class)->group(function () {
+Route::middleware(TrackWebsiteVisitor::class)->group(function () {
     Route::get('/', [PageController::class, 'home'])->name('home');
     Route::get('/tentang-kami', [PageController::class, 'about'])->name('about');
 
@@ -27,11 +30,16 @@ Route::middleware(\App\Http\Middleware\TrackWebsiteVisitor::class)->group(functi
     Route::get('/artikel', [ArticleController::class, 'index'])->name('articles.index');
     Route::get('/artikel/{article}', [ArticleController::class, 'show'])->name('articles.show');
 
+    Route::get('/kelas', [WebinarController::class, 'index'])->name('webinars.index');
+    Route::get('/kelas/{slug}', [WebinarController::class, 'show'])->name('webinars.show');
     Route::get('/faq', [PageController::class, 'faq'])->name('faq');
     Route::get('/kontak', [PageController::class, 'contact'])->name('contact');
     Route::get('/kebijakan-privasi', [PageController::class, 'privacy'])->name('privacy');
     Route::get('/ketentuan-layanan', [PageController::class, 'terms'])->name('terms');
 });
+
+Route::post('/kelas/bukti-transfer', [WebinarController::class, 'proof'])->middleware('throttle:8,1')->name('webinars.proof');
+Route::post('/kelas/{slug}/daftar', [WebinarController::class, 'store'])->middleware('throttle:6,1')->name('webinars.store');
 
 // SEO
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
@@ -51,7 +59,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/login', [Admin\AuthController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
     });
 
-    Route::middleware(['auth', \App\Http\Middleware\AdminAccess::class])->group(function () {
+    Route::middleware(['auth', AdminAccess::class])->group(function () {
         Route::get('/pengguna', [Admin\AccountController::class, 'index'])->name('users.index');
         Route::patch('/pengguna/{user}/username', [Admin\AccountController::class, 'username'])->name('users.username');
         Route::post('/pengguna', [Admin\AccountController::class, 'store'])->name('users.store');
@@ -60,10 +68,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/log-aktivitas', [Admin\AccountController::class, 'activities'])->name('activities.index');
 
         Route::post('/logout', [Admin\AuthController::class, 'destroy'])->name('logout');
-        Route::get('/', [Admin\ProfileController::class,'dashboard'])->name('dashboard');
-        Route::get('/profil', [Admin\ProfileController::class,'show'])->name('profile.show');
-        Route::patch('/profil', [Admin\ProfileController::class,'save'])->middleware('throttle:6,1,profil')->name('profile.save');
-        Route::post('/profil/verifikasi', [Admin\ProfileController::class,'verify'])->middleware('throttle:5,1,verifikasi')->name('profile.verify');
+        Route::get('/', [Admin\ProfileController::class, 'dashboard'])->name('dashboard');
+        Route::get('/profil', [Admin\ProfileController::class, 'show'])->name('profile.show');
+        Route::patch('/profil', [Admin\ProfileController::class, 'save'])->middleware('throttle:6,1,profil')->name('profile.save');
+        Route::post('/profil/verifikasi', [Admin\ProfileController::class, 'verify'])->middleware('throttle:5,1,verifikasi')->name('profile.verify');
 
         Route::get('/konsultasi/ekspor', [Admin\ConsultationController::class, 'export'])->name('consultations.export');
         Route::get('/konsultasi/template', [Admin\ConsultationController::class, 'template'])->name('consultations.template');
@@ -80,6 +88,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('konsultasi', Admin\ConsultationController::class)
             ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
             ->parameters(['konsultasi' => 'consultation'])->names('consultations');
+
+        Route::resource('webinar', Admin\WebinarController::class)->only(['index', 'create', 'store', 'show', 'update'])->names('webinars');
+        Route::post('/webinar/{webinar}/sesi', [Admin\WebinarController::class, 'sessionStore'])->name('webinars.sessions.store');
+        Route::patch('/webinar/{webinar}/sesi/{session}', [Admin\WebinarController::class, 'sessionUpdate'])->name('webinars.sessions.update');
+        Route::post('/webinar/{webinar}/paket', [Admin\WebinarController::class, 'packageStore'])->name('webinars.packages.store');
+        Route::patch('/webinar/{webinar}/paket/{package}', [Admin\WebinarController::class, 'packageUpdate'])->name('webinars.packages.update');
+        Route::get('/webinar/{webinar}/peserta', [Admin\WebinarController::class, 'orders'])->name('webinars.orders.index');
+        Route::get('/webinar/{webinar}/peserta/ekspor', [Admin\WebinarController::class, 'export'])->name('webinars.orders.export');
+        Route::get('/webinar/{webinar}/peserta/{order}', [Admin\WebinarController::class, 'orderShow'])->name('webinars.orders.show');
+        Route::get('/webinar/{webinar}/peserta/{order}/bukti', [Admin\WebinarController::class, 'proof'])->name('webinars.orders.proof');
+        Route::patch('/webinar/{webinar}/peserta/{order}', [Admin\WebinarController::class, 'review'])->name('webinars.orders.review');
 
         Route::resource('artikel', Admin\ArticleController::class)
             ->except('show')->parameters(['artikel' => 'article'])->names('articles');

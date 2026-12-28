@@ -13,12 +13,13 @@
                 ['label' => 'Paket & Harga', 'route' => 'pricing'],
                 ['label' => 'Portofolio', 'route' => 'portfolio'],
                 ['label' => 'Artikel', 'route' => 'articles.index'],
+                ['label' => 'Kelas Webinar', 'route' => 'webinars.index'],
                 ['label' => 'FAQ', 'route' => 'faq'],
             ];
         @endphp
 
         {{-- Navigasi desktop --}}
-        <nav class="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
+        <nav class="hidden items-center gap-1 xl:flex" aria-label="Navigasi utama">
             <div x-data="{ open: false }" class="relative" @mouseenter="open = true" @mouseleave="open = false">
                 <a href="{{ route('services.index') }}" @focus="open = true"
                    class="{{ request()->routeIs('services.*') ? 'text-royal' : 'text-navy/80' }} flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium hover:text-royal">
@@ -40,7 +41,7 @@
 
         <div class="flex items-center gap-2">
             <a href="{{ route('contact') }}#formulir" class="btn-primary hidden !px-5 !py-2.5 sm:inline-flex">Konsultasi Gratis</a>
-            <button type="button" class="rounded-lg p-2 text-navy lg:hidden" @click="open = ! open" :aria-expanded="open" aria-controls="menu-ponsel" aria-label="Buka menu">
+            <button type="button" class="rounded-lg p-2 text-navy xl:hidden" @click="open = ! open" :aria-expanded="open" aria-controls="menu-ponsel" aria-label="Buka menu">
                 <x-icon name="menu" class="size-6" x-show="! open" />
                 <x-icon name="x" class="size-6" x-show="open" x-cloak />
             </button>
@@ -48,7 +49,7 @@
     </div>
 
     {{-- Menu ponsel --}}
-    <div id="menu-ponsel" x-show="open" x-cloak x-transition @keydown.escape.window="open = false" class="border-t border-mist/40 bg-white lg:hidden">
+    <div id="menu-ponsel" x-show="open" x-cloak x-transition @keydown.escape.window="open = false" class="border-t border-mist/40 bg-white xl:hidden">
         <nav class="container-page flex flex-col gap-1 py-4" aria-label="Navigasi ponsel">
             <div x-data="{ sub: false }">
                 <button type="button" @click="sub = ! sub" class="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left font-medium">

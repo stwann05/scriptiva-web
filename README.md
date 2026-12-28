@@ -152,3 +152,47 @@ Migration V2 menambah `whatsapp_normalized`, `deleted_at`, `consultation_histori
 php artisan test --filter='ClientManagementV2Test|ConsultationFollowUpTest|ConsultationAttachmentTest|WhatsAppConsultationTest|ScriptivaAccessTest|SafeContentTest'
 php artisan test
 ```
+
+## Sprint 02: Webinar Management V1
+
+Setelah mencadangkan database dan penyimpanan privat, jalankan:
+
+```bash
+php artisan migrate
+php artisan db:seed --class=ResearchClassSeeder
+php artisan optimize:clear
+php artisan test
+npm run build
+```
+
+Seeder bersifat opsional, idempoten dan tidak menimpa data kelas yang sudah ada.
+Research Class by Scriptiva dibuat sebagai **draf** dengan jadwal 8 sesi Februari
+2027 dan 7 paket sesuai referensi pendaftaran. Super Admin atau Supervisor
+harus memeriksa kembali jadwal, harga, rekening resmi, serta kebijakan
+privasi sebelum mencentang Publikasikan kelas dan Buka pendaftaran.
+
+### Webinar
+
+- Menu publik /kelas menampilkan kelas terbit, jadwal, dan formulir pendaftaran.
+  Paket dari satu jenis kelas saja, tanpa sesi ganda. Harga dan sesi disalin ke
+  pesanan berdasarkan database (bukan harga yang dikirim browser).
+- Pembayaran transfer bank manual. Setelah membuat pesanan, peserta menyimpan
+  Order ID dan informasi rekening. Bukti JPG, PNG atau PDF (maksimum 5 MB)
+  dapat dikirim ulang dengan Order ID dan email, selama belum terverifikasi.
+- Hanya Super Admin dan Supervisor yang dapat mengelola kelas, sesi, paket,
+  peserta, mengunduh bukti privat, memverifikasi/menolak, dan mengekspor CSV.
+- Jika bukti ditolak, pengelola menghubungi peserta melalui kanal komunikasi
+  yang tersedia; V1 tidak mengirim notifikasi otomatis atau mengintegrasikan
+  payment gateway/QRIS. Jangan meminta PIN atau informasi login pembayaran.
+- Bukti transfer berada di disk Laravel `local` (privat), bukan disk public.
+  Cadangkan database beserta file privat dan setel HTTPS pada production.
+  Tentukan kebijakan retensi peserta/bukti pembayaran sebelum go-live.
+- Tidak tersedia penghapusan pesanan dari panel V1 agar jejak tetap utuh.
+  Rollback tabel berisi pesanan ditolak; gunakan backup untuk pemulihan terencana.
+- Project Management ditunda. Untuk instalasi yang telah menerapkan Sprint 02 sebelumnya,
+  migrasi proyek historis dipertahankan agar data yang mungkin sudah tersimpan tidak terhapus.
+  Tidak ada akses aplikasi ke modul tersebut. Jangan menjalankan rollback untuk menghapus tabel.
+
+```bash
+php artisan test --filter=WebinarRegistrationTest
+```
