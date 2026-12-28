@@ -27,17 +27,6 @@ class AdminAccess
         if (str_starts_with($route, 'admin.webinars.')) {
             return in_array($role, ['super_admin', 'supervisor'], true);
         }
-        if (str_starts_with($route, 'admin.projects.')) {
-            if (in_array($role, ['super_admin', 'supervisor'], true)) {
-                return true;
-            }
-
-            return $role === 'operasional' && in_array($route, [
-                'admin.projects.index', 'admin.projects.show', 'admin.projects.status',
-                'admin.projects.tasks.status', 'admin.projects.revisions.store', 'admin.projects.revisions.resolve',
-            ], true);
-        }
-
         if (str_starts_with($route, 'admin.profile.')) {
             return $role === 'super_admin';
         }

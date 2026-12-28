@@ -5,7 +5,6 @@
     $menu = [
         ['Dashboard', 'admin.dashboard', 'admin.dashboard', 'chart'],
         ['Konsultasi', 'admin.consultations.index', 'admin.consultations.*', 'mail'],
-        ['Proyek', 'admin.projects.index', 'admin.projects.*', 'chart'],
         ['Webinar / Kelas', 'admin.webinars.index', 'admin.webinars.*', 'graduation'],
         ['Artikel', 'admin.articles.index', 'admin.articles.*', 'document'],
         ['Layanan & Harga', 'admin.services.index', 'admin.services.*', 'book'],

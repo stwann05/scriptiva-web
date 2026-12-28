@@ -153,7 +153,7 @@ php artisan test --filter='ClientManagementV2Test|ConsultationFollowUpTest|Consu
 php artisan test
 ```
 
-## Sprint 02: Project Management V1 dan Kelas Webinar
+## Sprint 02: Webinar Management V1
 
 Setelah mencadangkan database dan penyimpanan privat, jalankan:
 
@@ -171,19 +171,6 @@ Research Class by Scriptiva dibuat sebagai **draf** dengan jadwal 8 sesi Februar
 harus memeriksa kembali jadwal, harga, rekening resmi, serta kebijakan
 privasi sebelum mencentang Publikasikan kelas dan Buka pendaftaran.
 
-### Proyek
-
-- Super Admin dan Supervisor membuat proyek dari klien aktif berstatus Sepakat atau Berjalan,
-  menetapkan petugas operasional aktif, mengatur deadline, membuat tugas,
-  serta meninjau riwayat revisi dan aktivitas.
-- Satu proyek per klien pada V1. Status proyek terpisah dari status konsultasi.
-- Operasional hanya dapat melihat proyek yang menjadi tanggung jawabnya atau
-  memiliki tugas yang ditugaskan kepadanya. Petugas mengubah status tugas sendiri;
-  penanggung jawab dapat mengubah status proyek dan mengelola revisi.
-- Progres dihitung berdasarkan jumlah tugas selesai. Penyelesaian proyek
-  memerlukan minimal satu tugas, seluruh tugas selesai dan tidak ada revisi terbuka.
-- Pengarsipan klien tidak menghapus proyek atau riwayatnya.
-
 ### Webinar
 
 - Menu publik /kelas menampilkan kelas terbit, jadwal, dan formulir pendaftaran.
@@ -200,11 +187,12 @@ privasi sebelum mencentang Publikasikan kelas dan Buka pendaftaran.
 - Bukti transfer berada di disk Laravel `local` (privat), bukan disk public.
   Cadangkan database beserta file privat dan setel HTTPS pada production.
   Tentukan kebijakan retensi peserta/bukti pembayaran sebelum go-live.
-- Tidak tersedia penghapusan proyek/pesanan dari panel V1 agar jejak tetap utuh.
-  Rollback tabel berisi proyek atau pesanan ditolak; gunakan backup untuk
-  pemulihan terencana.
+- Tidak tersedia penghapusan pesanan dari panel V1 agar jejak tetap utuh.
+  Rollback tabel berisi pesanan ditolak; gunakan backup untuk pemulihan terencana.
+- Project Management ditunda. Untuk instalasi yang telah menerapkan Sprint 02 sebelumnya,
+  migrasi proyek historis dipertahankan agar data yang mungkin sudah tersimpan tidak terhapus.
+  Tidak ada akses aplikasi ke modul tersebut. Jangan menjalankan rollback untuk menghapus tabel.
 
 ```bash
-php artisan test --filter=ProjectManagementTest
 php artisan test --filter=WebinarRegistrationTest
 ```

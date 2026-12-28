@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\AdminAccess;
 use App\Models\Consultation;
-use App\Models\Project;
 use App\Models\WebinarOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,9 +30,6 @@ class DashboardController extends Controller
             ];
         }
 
-        if (AdminAccess::allows($request->user()->role, 'admin.projects.index')) {
-            $stats[] = ['label' => 'Proyek berjalan / revisi', 'value' => Project::visibleTo($request->user())->whereIn('status', ['running', 'revision'])->count(), 'route' => route('admin.projects.index')];
-        }
         if (AdminAccess::allows($request->user()->role, 'admin.webinars.index')) {
             $stats[] = ['label' => 'Bukti webinar menunggu verifikasi', 'value' => WebinarOrder::where('status', 'submitted')->count(), 'route' => route('admin.webinars.index')];
         }

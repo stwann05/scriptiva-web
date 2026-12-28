@@ -89,14 +89,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
             ->parameters(['konsultasi' => 'consultation'])->names('consultations');
 
-        Route::resource('proyek', Admin\ProjectController::class)->only(['index', 'create', 'store', 'show', 'update'])->parameters(['proyek' => 'project'])->names('projects');
-        Route::patch('/proyek/{project}/status', [Admin\ProjectController::class, 'status'])->name('projects.status');
-        Route::post('/proyek/{project}/tugas', [Admin\ProjectController::class, 'taskStore'])->name('projects.tasks.store');
-        Route::patch('/proyek/{project}/tugas/{task}', [Admin\ProjectController::class, 'taskUpdate'])->name('projects.tasks.update');
-        Route::patch('/proyek/{project}/tugas/{task}/status', [Admin\ProjectController::class, 'taskStatus'])->name('projects.tasks.status');
-        Route::post('/proyek/{project}/revisi', [Admin\ProjectController::class, 'revisionStore'])->name('projects.revisions.store');
-        Route::patch('/proyek/{project}/revisi/{revision}', [Admin\ProjectController::class, 'revisionResolve'])->name('projects.revisions.resolve');
-
         Route::resource('webinar', Admin\WebinarController::class)->only(['index', 'create', 'store', 'show', 'update'])->names('webinars');
         Route::post('/webinar/{webinar}/sesi', [Admin\WebinarController::class, 'sessionStore'])->name('webinars.sessions.store');
         Route::patch('/webinar/{webinar}/sesi/{session}', [Admin\WebinarController::class, 'sessionUpdate'])->name('webinars.sessions.update');
