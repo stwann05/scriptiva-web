@@ -60,6 +60,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
     });
 
     Route::middleware(['auth', AdminAccess::class])->group(function () {
+        Route::get('/kelola-akses', [Admin\AccessController::class, 'index'])->name('access.index');
+        Route::post('/kelola-akses/role', [Admin\AccessController::class, 'store'])->name('access.store');
+        Route::patch('/kelola-akses/pengirim', [Admin\AccessController::class, 'sender'])->name('access.sender');
+        Route::patch('/kelola-akses/role/{role}', [Admin\AccessController::class, 'update'])->name('access.update');
         Route::get('/pengguna', [Admin\AccountController::class, 'index'])->name('users.index');
         Route::patch('/pengguna/{user}/username', [Admin\AccountController::class, 'username'])->name('users.username');
         Route::post('/pengguna', [Admin\AccountController::class, 'store'])->name('users.store');
@@ -98,6 +102,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/webinar/{webinar}/peserta/ekspor', [Admin\WebinarController::class, 'export'])->name('webinars.orders.export');
         Route::get('/webinar/{webinar}/peserta/{order}', [Admin\WebinarController::class, 'orderShow'])->name('webinars.orders.show');
         Route::get('/webinar/{webinar}/peserta/{order}/bukti', [Admin\WebinarController::class, 'proof'])->name('webinars.orders.proof');
+        Route::post('/webinar/{webinar}/peserta/{order}/invoice', [Admin\WebinarController::class, 'invoice'])->middleware('throttle:5,1,invoice')->name('webinars.orders.invoice');
+        Route::post('/webinar/{webinar}/peserta/{order}/penolakan/{event}/email', [Admin\WebinarController::class, 'rejectionEmail'])->middleware('throttle:5,1,rejection')->name('webinars.orders.rejection_email');
+        Route::post('/webinar/{webinar}/peserta/{order}/konfirmasi/{event}/email', [Admin\WebinarController::class, 'confirmationEmail'])->middleware('throttle:5,1,confirmation')->name('webinars.orders.confirmation_email');
         Route::patch('/webinar/{webinar}/peserta/{order}', [Admin\WebinarController::class, 'review'])->name('webinars.orders.review');
 
         Route::resource('artikel', Admin\ArticleController::class)

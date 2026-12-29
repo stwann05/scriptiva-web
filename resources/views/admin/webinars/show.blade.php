@@ -1,7 +1,7 @@
 <x-admin.layout :title="$webinar->title">
     <x-slot:actions>
         <a class="btn-outline" href="{{ route('admin.webinars.index') }}">Kembali</a>
-        <a class="btn-primary" href="{{ route('admin.webinars.orders.index',$webinar) }}">Kelola peserta</a>
+        @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.index'))<a class="btn-primary" href="{{ route('admin.webinars.orders.index',$webinar) }}">Kelola peserta</a>@endif
         @if ($webinar->is_published)<a class="btn-outline" href="{{ route('webinars.show',$webinar->slug) }}" target="_blank" rel="noopener">Lihat publik</a>@endif
     </x-slot:actions>
     <div class="space-y-6">

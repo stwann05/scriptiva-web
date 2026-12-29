@@ -16,6 +16,7 @@
         @endforeach
     </div>
 
+    @if ($canSeeClients)
     <div class="card mt-8 !p-0">
         <div class="flex items-center justify-between border-b border-mist/50 px-6 py-4">
             <h2 class="text-lg">Konsultasi terbaru</h2>
@@ -43,4 +44,6 @@
             </div>
         @endif
     </div>
+    @endif
+    @if (!$stats && !$canSeeClients)<div class="card">Selamat datang. Hubungi Super Admin untuk mendapatkan izin modul.</div>@endif
 </x-admin.layout>

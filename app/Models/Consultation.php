@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Support\AdminPermissions;
 use App\Support\WhatsAppConsultation;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Consultation extends Model
 {
@@ -45,12 +46,13 @@ class Consultation extends Model
     /** Follow-up target statuses; Baru remains exclusively the initial status. */
     public static function followUpStatuses(string $role): array
     {
-        $allowed = match ($role) {
-            'telemarketing' => ['dihubungi', 'sepakat'],
-            'operasional' => ['berjalan', 'selesai'],
-            'super_admin', 'supervisor' => ['dihubungi', 'sepakat', 'berjalan', 'selesai'],
-            default => [],
-        };
+        $allowed = [];
+        if (AdminPermissions::has($role, 'clients.sales')) {
+            $allowed = ['dihubungi', 'sepakat'];
+        }
+        if (AdminPermissions::has($role, 'clients.delivery')) {
+            $allowed = array_merge($allowed, ['berjalan', 'selesai']);
+        }
 
         return array_intersect_key(self::STATUSES, array_flip($allowed));
     }
@@ -62,9 +64,10 @@ class Consultation extends Model
             'dihubungi' => 'sepakat',
             'sepakat' => 'berjalan',
             'berjalan' => 'selesai',
-            'batal' => in_array($role, ['super_admin', 'supervisor'], true) ? 'dihubungi' : null,
+            'batal' => AdminPermissions::has($role, 'clients.legacy') ? 'dihubungi' : null,
             default => null,
         };
+
         return $next === null ? [] : array_intersect_key(self::followUpStatuses($role), [$next => true]);
     }
 

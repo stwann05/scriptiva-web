@@ -14,7 +14,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        config(['mail.mailers.webinar' => config('webinar_mail.smtp')]);
     }
 
     public function boot(): void

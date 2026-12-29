@@ -14,12 +14,13 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request): View
     {
-        $stats = [
+        $clients = AdminAccess::allows($request->user()->role, 'admin.consultations.index');
+        $stats = $clients ? [
             ['label' => 'Konsultasi baru', 'value' => Consultation::where('status', 'baru')->count(), 'route' => route('admin.consultations.index', ['status' => 'baru']), 'accent' => true],
             ['label' => 'Konsultasi bulan ini', 'value' => Consultation::where('created_at', '>=', now()->startOfMonth())->count(), 'route' => route('admin.consultations.index')],
             ['label' => 'Total konsultasi', 'value' => Consultation::count(), 'route' => route('admin.consultations.index')],
             ['label' => 'Klien aktif', 'value' => Consultation::where('status', 'berjalan')->count(), 'route' => route('admin.consultations.index', ['status' => 'berjalan'])],
-        ];
+        ] : [];
 
         // Do not even query or pass the website visitor count to unauthorized roles.
         if (AdminAccess::canViewWebsiteVisitors($request->user()->role)) {
@@ -30,13 +31,14 @@ class DashboardController extends Controller
             ];
         }
 
-        if (AdminAccess::allows($request->user()->role, 'admin.webinars.index')) {
+        if (AdminAccess::allows($request->user()->role, 'admin.webinars.orders.index')) {
             $stats[] = ['label' => 'Bukti webinar menunggu verifikasi', 'value' => WebinarOrder::where('status', 'submitted')->count(), 'route' => route('admin.webinars.index')];
         }
 
         return view('admin.dashboard', [
             'stats' => $stats,
-            'latest' => Consultation::with('service')->latest()->take(8)->get(),
+            'latest' => $clients ? Consultation::with('service')->latest()->take(8)->get() : collect(),
+            'canSeeClients' => $clients,
         ]);
     }
 }

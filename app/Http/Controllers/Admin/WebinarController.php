@@ -3,10 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AdminAccess;
 use App\Models\Webinar;
 use App\Models\WebinarOrder;
+use App\Models\WebinarOrderEvent;
 use App\Models\WebinarPackage;
 use App\Models\WebinarSession;
+use App\Support\WebinarInvoice;
+use App\Support\WebinarPaymentConfirmation;
+use App\Support\WebinarRejectionNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +23,7 @@ class WebinarController extends Controller
 {
     public function index()
     {
-        return view('admin.webinars.index', ['webinars' => Webinar::withCount('orders')->latest()->paginate(20)]);
+        return view('admin.webinars.index', ['webinars' => Webinar::query()->when(AdminAccess::allows(auth()->user()->role, 'admin.webinars.orders.index'), fn ($q) => $q->withCount('orders'))->latest()->paginate(20)]);
     }
 
     public function create()
@@ -166,16 +171,75 @@ class WebinarController extends Controller
     public function review(Request $request, Webinar $webinar, WebinarOrder $order)
     {
         $data = $request->validate(['decision' => 'required|in:verified,rejected', 'note' => 'nullable|required_if:decision,rejected|string|max:2000', 'proof_version' => 'required|string|size:64']);
-        DB::transaction(function () use ($request, $webinar, $order, $data) {
+        $event = DB::transaction(function () use ($request, $webinar, $order, $data) {
             $o = $webinar->orders()->lockForUpdate()->findOrFail($order->id);
             if ($o->status !== 'submitted' || ! $o->proof_path || ! Storage::disk('local')->exists($o->proof_path) || ! hash_equals(hash('sha256', $o->proof_path), $data['proof_version'])) {
                 throw ValidationException::withMessages(['decision' => 'Bukti telah berubah atau tidak lagi menunggu verifikasi. Muat ulang halaman.']);
             }
             $o->update(['status' => $data['decision'], 'verified_by' => $request->user()->id, 'reviewed_at' => now(), 'review_note' => $data['note'] ?? null]);
-            $o->record($data['decision'] === 'verified' ? 'Pembayaran diverifikasi' : 'Bukti ditolak', $request->user(), $data['note'] ?? null);
+
+            return $o->record($data['decision'] === 'verified' ? 'Pembayaran diverifikasi' : 'Bukti ditolak', $request->user(), $data['note'] ?? null);
         });
 
-        return back()->with('status', 'Hasil verifikasi disimpan.');
+        if ($data['decision'] === 'rejected') {
+            return back()->with('status', 'Bukti ditolak. '.$this->rejectionMailMessage(app(WebinarRejectionNotification::class)->send($order, $event)));
+        }
+
+        return back()->with('status', 'Pembayaran terverifikasi. '.$this->confirmationMailMessage(app(WebinarPaymentConfirmation::class)->send($order, $event)));
+    }
+
+    public function rejectionEmail(Request $request, Webinar $webinar, WebinarOrder $order, WebinarOrderEvent $event)
+    {
+        $order = $webinar->orders()->findOrFail($order->id);
+        $event = $order->events()->where('event', 'Bukti ditolak')->findOrFail($event->id);
+        $request->validate(['confirm_rejection' => 'accepted']);
+
+        return back()->with('status', $this->rejectionMailMessage(app(WebinarRejectionNotification::class)->send($order, $event)));
+    }
+
+    private function rejectionMailMessage(string $result): string
+    {
+        return match ($result) {
+            'accepted' => 'Email penolakan diterima server email.',
+            'not_configured' => 'Email penolakan belum dikirim. Hubungi Super Admin untuk mengatur SMTP dan akun pengirim.',
+            'stale' => 'Penolakan ini tidak lagi berlaku. Periksa status terbaru pesanan.',
+            'already_processed' => 'Email penolakan sudah diterima server email atau sedang diproses.',
+            default => 'Pengiriman email penolakan belum terkonfirmasi. Periksa riwayat sebelum mencoba kembali.',
+        };
+    }
+
+    public function confirmationEmail(Request $request, Webinar $webinar, WebinarOrder $order, WebinarOrderEvent $event)
+    {
+        $order = $webinar->orders()->findOrFail($order->id);
+        $event = $order->events()->where('event', 'Pembayaran diverifikasi')->findOrFail($event->id);
+        $request->validate(['confirm_payment_email' => 'accepted']);
+
+        return back()->with('status', $this->confirmationMailMessage(app(WebinarPaymentConfirmation::class)->send($order, $event)));
+    }
+
+    private function confirmationMailMessage(string $result): string
+    {
+        return match ($result) {
+            'accepted' => 'Email konfirmasi pembayaran diterima server email.',
+            'not_configured' => 'Email konfirmasi belum dikirim. Hubungi Super Admin untuk mengatur SMTP dan akun pengirim.',
+            'stale' => 'Pesanan tidak memiliki verifikasi pembayaran yang berlaku. Periksa status terbaru.',
+            'already_processed' => 'Email konfirmasi sudah diterima server email atau sedang diproses.',
+            default => 'Pengiriman email konfirmasi belum terkonfirmasi. Periksa riwayat sebelum mencoba kembali.',
+        };
+    }
+
+    public function invoice(Request $request, Webinar $webinar, WebinarOrder $order)
+    {
+        $order = $webinar->orders()->findOrFail($order->id);
+        $request->validate(['confirm_invoice' => 'accepted']);
+        $result = app(WebinarInvoice::class)->send($order, $request->user());
+
+        return back()->with('status', match ($result) {
+            'accepted' => 'Invoice diterima server email.',
+            'not_configured' => 'Pengiriman belum aktif. Hubungi Super Admin untuk mengatur akun dan SMTP webinar.',
+            'already_processed' => 'Invoice sudah diterima server email atau sedang diproses. Periksa riwayat.',
+            default => 'Pengiriman belum terkonfirmasi. Periksa SMTP sebelum mencoba kembali.',
+        });
     }
 
     public function export(Webinar $webinar)
@@ -186,7 +250,7 @@ class WebinarController extends Controller
             fputcsv($out, ['Order ID', 'Nama', 'Email', 'WhatsApp', 'Program Studi', 'Jenjang', 'Semester', 'Paket', 'Total', 'Status'], ';', '"', '');
             foreach ($webinar->orders()->orderBy('id')->lazy(200) as $o) {
                 $cells = [$o->code, $o->name, $o->email, $o->whatsapp, $o->study_program, WebinarOrder::LEVELS[$o->education_level], WebinarOrder::SEMESTERS[$o->semester], implode(', ', array_column($o->items, 'name')), $o->total_amount, WebinarOrder::STATUSES[$o->status]];
-                fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[\s]*[=+@-]/u',$v) ? "'".$v : $v,$cells), ';', '"', '');
+                fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[\s]*[=+@-]/u', $v) ? "'".$v : $v, $cells), ';', '"', '');
             } fclose($out);
         }, 'peserta-webinar-'.$webinar->id.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
     }

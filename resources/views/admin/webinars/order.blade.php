@@ -11,14 +11,25 @@
         </section>
         <section class="card space-y-3">
             <h2 class="font-semibold text-lg">Pembayaran</h2>
+            <div class="rounded-lg bg-mist-50 p-3 space-y-2 text-sm">
+                <strong>Email invoice: {{ ['not_sent'=>'Belum dikirim','sending'=>'Sedang diproses / belum terkonfirmasi','accepted'=>'Diterima server email','failed'=>'Belum terkonfirmasi'][$order->invoice_mail_status] ?? 'Belum dikirim' }}</strong>
+                @if ($order->invoice_mail_from)<p>Pengirim: {{ $order->invoice_mail_from }}</p>@endif
+                @if ($order->invoice_mail_sent_at)<p>Waktu: {{ $order->invoice_mail_sent_at->format('d/m/Y H:i') }} WIB</p>@endif
+                @if (in_array($order->invoice_mail_status,['not_sent','failed'],true) && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.invoice'))
+                    <form method="POST" action="{{ route('admin.webinars.orders.invoice',[$webinar,$order]) }}" onsubmit="return confirm('Pastikan invoice belum diterima peserta sebelum mengirim kembali. Lanjutkan?')">@csrf
+                        <input type="hidden" name="confirm_invoice" value="1">
+                        <button class="btn-outline">Kirim invoice</button>
+                    </form>
+                @endif
+            </div>
             <p class="text-lg font-bold">Rp{{ number_format($order->total_amount,0,',','.') }}</p>
             <p>{{ \App\Models\WebinarOrder::STATUSES[$order->status] }}</p>
             <p class="text-sm">{{ $order->payment_method['label'] }} · {{ $order->payment_method['number'] }} · {{ $order->payment_method['holder'] }}</p>
-            @if ($order->proof_path)
+            @if ($order->proof_path && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.proof'))
                 <a class="btn-outline" href="{{ route('admin.webinars.orders.proof',[$webinar,$order]) }}">Unduh bukti transfer</a>
                 <p class="text-xs text-navy/60">Dikirim {{ $order->proof_submitted_at?->format('d/m/Y H:i') }}</p>
             @endif
-            @if ($order->status==='submitted' && $order->proof_path)
+            @if ($order->status==='submitted' && $order->proof_path && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.review'))
                 <form method="POST" class="space-y-3 border-t border-mist pt-3" action="{{ route('admin.webinars.orders.review',[$webinar,$order]) }}">
                     @csrf @method('PATCH')
                     <input type="hidden" name="proof_version" value="{{ hash('sha256',$order->proof_path) }}">
@@ -39,7 +50,41 @@
         </section>
         <section class="card space-y-3">
             <h2 class="font-semibold text-lg">Riwayat pesanan</h2>
-            @foreach ($events as $event)<div class="border-b border-mist pb-2"><p class="font-medium">{{ $event->event }}</p><p class="text-xs text-navy/60">{{ $event->created_at?->format('d/m/Y H:i') }} · {{ $event->actor_name ?? 'Peserta' }}</p>@if ($event->note)<p class="text-sm whitespace-pre-wrap">{{ $event->note }}</p>@endif</div>@endforeach
+            @foreach ($events as $event)
+                <div class="border-b border-mist pb-2">
+                    <p class="font-medium">{{ $event->event }}</p>
+                    <p class="text-xs text-navy/60">{{ $event->created_at?->format('d/m/Y H:i') }} · {{ $event->actor_name ?? 'Peserta' }}</p>
+                    @if ($event->note)<p class="text-sm whitespace-pre-wrap">{{ $event->note }}</p>@endif
+                    @if ($event->event === 'Bukti ditolak')
+                        <div class="mt-2 rounded-lg bg-mist-50 p-3 text-sm space-y-2">
+                            <p><strong>Email penolakan: {{ ['not_sent'=>'Belum dikirim','sending'=>'Sedang diproses / belum terkonfirmasi','accepted'=>'Diterima server email','failed'=>'Belum terkonfirmasi'][$event->rejection_mail_status] ?? 'Belum dikirim' }}</strong></p>
+                            @if ($event->rejection_mail_from)<p>Pengirim: {{ $event->rejection_mail_from }}</p>@endif
+                            @if ($event->rejection_mail_sent_at)<p>Waktu: {{ $event->rejection_mail_sent_at->format('d/m/Y H:i') }} WIB</p>@endif
+                            @if ($order->status === 'rejected' && $event->id === $events->firstWhere('event','Bukti ditolak')?->id && in_array($event->rejection_mail_status,[null,'not_sent','failed'],true) && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.rejection_email'))
+                                <form method="POST" action="{{ route('admin.webinars.orders.rejection_email',[$webinar,$order,$event]) }}" onsubmit="return confirm('Pastikan peserta belum menerima email penolakan. Lanjutkan pengiriman?')">
+                                    @csrf
+                                    <input type="hidden" name="confirm_rejection" value="1">
+                                    <button class="btn-outline">Kirim email penolakan</button>
+                                </form>
+                            @endif
+                        </div>
+                    @elseif ($event->event === 'Pembayaran diverifikasi')
+                        <div class="mt-2 rounded-lg bg-mist-50 p-3 text-sm space-y-2">
+                            <p><strong>Email konfirmasi pembayaran: {{ ['not_sent'=>'Belum dikirim','sending'=>'Sedang diproses / belum terkonfirmasi','accepted'=>'Diterima server email','failed'=>'Belum terkonfirmasi'][$event->confirmation_mail_status] ?? 'Belum dikirim' }}</strong></p>
+                            @if ($event->confirmation_mail_from)<p>Pengirim: {{ $event->confirmation_mail_from }}</p>@endif
+                            @if ($event->confirmation_mail_sent_at)<p>Waktu: {{ $event->confirmation_mail_sent_at->format('d/m/Y H:i') }} WIB</p>
+                            @elseif ($event->confirmation_mail_attempted_at)<p>Percobaan terakhir: {{ $event->confirmation_mail_attempted_at->format('d/m/Y H:i') }} WIB</p>@endif
+                            @if ($order->status === 'verified' && $event->id === $events->firstWhere('event','Pembayaran diverifikasi')?->id && in_array($event->confirmation_mail_status,[null,'not_sent','failed'],true) && \App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.webinars.orders.confirmation_email'))
+                                <form method="POST" action="{{ route('admin.webinars.orders.confirmation_email',[$webinar,$order,$event]) }}" onsubmit="return confirm('Pastikan peserta belum menerima email konfirmasi pembayaran. Lanjutkan pengiriman?')">
+                                    @csrf
+                                    <input type="hidden" name="confirm_payment_email" value="1">
+                                    <button class="btn-outline">Kirim email konfirmasi pembayaran</button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+            @endforeach
         </section>
     </div>
 </x-admin.layout>

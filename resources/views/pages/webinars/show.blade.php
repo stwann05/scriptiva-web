@@ -8,6 +8,11 @@
             @php($receipt = session('webinar_order'))
             <section class="card border-green-500 space-y-3">
                 <h2 class="text-xl">Pesanan berhasil dibuat</h2>
+                @if (session('invoice_status') === 'accepted')
+                    <p class="text-sm">Invoice telah diterima server email. Periksa kotak masuk atau spam.</p>
+                @else
+                    <p class="text-sm">Email invoice belum terkonfirmasi. Simpan rincian pesanan di halaman ini; pendaftaran Anda tetap berhasil.</p>
+                @endif
                 <p>Simpan Order ID dan gunakan email pendaftaran untuk mengunggah bukti transfer.</p>
                 <p class="break-all font-mono font-bold text-royal">{{ $receipt['code'] }}</p>
                 <p class="font-semibold">Total: Rp{{ number_format($receipt['total'],0,',','.') }}</p>

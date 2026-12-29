@@ -23,6 +23,7 @@
             </div>
             <x-admin.textarea name="message" label="Kebutuhan klien" rows="4" maxlength="3000" />
             <x-admin.textarea name="admin_notes" label="Catatan internal" rows="3" maxlength="5000" />
+            @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.consultations.attachments.store'))
             <div x-data="{ files: [] }" class="rounded-xl border border-mist bg-mist-50 p-4">
                 <label for="client-attachments" class="form-label">Dokumen klien (opsional)</label>
                 <input id="client-attachments" name="attachments[]" type="file" multiple
@@ -45,6 +46,7 @@
                     @endforeach
                 @endforeach
             </div>
+            @endif
             <p class="text-xs text-navy/60">Sumber: WhatsApp. Data disimpan tanpa mengirim email atau pesan otomatis kepada klien.</p>
             @if ($errors->has('whatsapp'))
                 <x-admin.checkbox name="confirm_duplicate" label="Saya telah memeriksa dan mengizinkan nomor WhatsApp yang sama." :use-old="false" />

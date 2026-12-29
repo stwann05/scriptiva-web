@@ -6,7 +6,7 @@
             @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.restore'))
                 <a href="{{ route('admin.consultations.index', ['archived' => 1]) }}" class="btn-outline !py-2 text-xs">Arsip</a>
             @endif
-        <a href="{{ route('admin.consultations.create') }}" class="btn-primary !py-2 text-xs">Tambah / impor klien</a>
+        @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role,'admin.consultations.create'))<a href="{{ route('admin.consultations.create') }}" class="btn-primary !py-2 text-xs">Tambah / impor klien</a>@endif
 @if (\App\Http\Middleware\AdminAccess::allows(auth()->user()->role, 'admin.consultations.export'))
         <a href="{{ route('admin.consultations.export', request()->only('status', 'q')) }}" class="btn-outline !py-2 text-xs">Ekspor CSV</a>
 @endif
