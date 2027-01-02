@@ -34,6 +34,7 @@ class AdminPermissions
             'webinar.invoice' => ['Kirim ulang invoice yang belum berhasil', ['admin.webinars.orders.invoice']],
         ],
         'Website' => [
+            'website.home' => ['Kelola halaman utama', ['admin.home.edit', 'admin.home.update']],
             'website.articles' => ['Kelola artikel', ['admin.articles.index', 'admin.articles.create', 'admin.articles.store', 'admin.articles.edit', 'admin.articles.update', 'admin.articles.destroy']],
             'website.services' => ['Kelola layanan dan harga', ['admin.services.index', 'admin.services.edit', 'admin.services.update', 'admin.packages.store', 'admin.packages.update', 'admin.packages.destroy']],
             'website.testimonials' => ['Kelola testimoni', ['admin.testimonials.index', 'admin.testimonials.create', 'admin.testimonials.store', 'admin.testimonials.edit', 'admin.testimonials.update', 'admin.testimonials.destroy']],
