@@ -7,41 +7,31 @@
 
         <div class="container-page relative grid items-center gap-12 py-20 lg:grid-cols-2 lg:py-28">
             <div>
-                <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm text-mist">
-                    <span class="size-2 rounded-full bg-sun"></span> Jasa pendampingan riset di Yogyakarta
-                </p>
+                @if ($home['hero_badge'])
+                    <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm text-mist">
+                        <span class="size-2 rounded-full bg-sun"></span> {{ $home['hero_badge'] }}
+                    </p>
+                @endif
                 <h1 class="mt-6 text-4xl leading-tight text-white sm:text-5xl lg:text-6xl">
-                    Selesaikan penelitian Anda dengan <span class="text-sky">arah yang jelas</span> dan <span class="text-sun">data yang tepat</span>.
+                    {{ $home['hero_title_start'] }} <span class="text-sky">{{ $home['hero_title_blue'] }}</span> {{ $home['hero_title_middle'] }} <span class="text-sun">{{ $home['hero_title_yellow'] }}</span>{{ $home['hero_title_end'] }}
                 </h1>
-                <p class="mt-6 max-w-xl text-lg text-mist">
-                    Pendampingan skripsi, tesis, disertasi, artikel jurnal, dan pengolahan data statistika dengan menjunjung integritas akademik. Anda tetap penulisnya, kami pendampingnya.
-                </p>
+                @if ($home['hero_lead'])
+                    <p class="mt-6 max-w-xl text-lg text-mist">{{ $home['hero_lead'] }}</p>
+                @endif
                 <div class="mt-9 flex flex-wrap gap-3">
-                    <a href="{{ route('contact') }}#formulir" class="btn-accent">Konsultasi Gratis <x-icon name="arrow-right" class="size-4" /></a>
-                    <a href="{{ route('services.index') }}" class="btn border border-white/30 text-white hover:bg-white/10">Lihat Layanan</a>
+                    <a href="{{ route('contact') }}#formulir" class="btn-accent">{{ $home['hero_button_primary'] }} <x-icon name="arrow-right" class="size-4" /></a>
+                    <a href="{{ route('services.index') }}" class="btn border border-white/30 text-white hover:bg-white/10">{{ $home['hero_button_secondary'] }}</a>
                 </div>
             </div>
 
-            <div class="relative hidden lg:block">
-                <div class="card !bg-white/95 !p-8 text-navy">
-                    <p class="eyebrow">Yang Anda dapatkan</p>
-                    <ul class="mt-5 space-y-4">
-                        @foreach (['Konsultan sesuai bidang ilmu', 'Penjelasan metode yang bisa Anda pertahankan saat sidang', 'Analisis data yang dapat direplikasi', 'Kerahasiaan data & naskah terjamin'] as $point)
-                            <li class="flex items-start gap-3">
-                                <span class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-sky/15 text-ocean"><x-icon name="check" class="size-4" /></span>
-                                {{ $point }}
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            </div>
+            <x-hero-slideshow :slides="$slides" :seconds="$home['slide_seconds']" class="mx-auto w-full max-w-xl" />
         </div>
     </section>
 
     {{-- Ringkasan layanan --}}
     <section class="py-20">
         <div class="container-page">
-            <x-section-heading eyebrow="Layanan" title="Pendampingan untuk setiap tahap riset" lead="Pilih layanan sesuai kebutuhan, atau konsultasikan dulu agar kami bantu menentukan." />
+            <x-section-heading :eyebrow="$home['services_eyebrow']" :title="$home['services_title']" :lead="$home['services_lead']" />
             <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($services as $service)
                     <a href="{{ route('services.show', $service) }}" class="group card flex flex-col transition hover:-translate-y-1 hover:border-sky">
@@ -60,18 +50,13 @@
     {{-- Keunggulan --}}
     <section class="bg-mist-50 py-20">
         <div class="container-page">
-            <x-section-heading eyebrow="Mengapa Scriptiva" title="Pendampingan yang jujur dan terukur" />
+            <x-section-heading :eyebrow="$home['why_eyebrow']" :title="$home['why_title']" />
             <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                @foreach ([
-                    ['shield', 'Integritas akademik', 'Kami mendampingi, bukan menggantikan. Karya tetap milik Anda.'],
-                    ['users', 'Konsultan sesuai bidang', 'Didampingi konsultan berlatar S2/S3 yang relevan dengan topik Anda.'],
-                    ['chart', 'Kuat di analisis data', 'SPSS, SmartPLS, AMOS, EViews, Stata, R, hingga NVivo.'],
-                    ['lock', 'Rahasia terjaga', 'Data dan naskah hanya diakses tim yang menangani.'],
-                ] as [$icon, $title, $text])
+                @foreach (['shield', 'users', 'chart', 'lock'] as $icon)
                     <div class="rounded-[var(--radius-card)] bg-white p-6">
                         <x-icon :name="$icon" class="size-8 text-sky" />
-                        <h3 class="mt-4 text-lg">{{ $title }}</h3>
-                        <p class="mt-2 text-navy/70">{{ $text }}</p>
+                        <h3 class="mt-4 text-lg">{{ $home["why_{$loop->iteration}_title"] }}</h3>
+                        <p class="mt-2 text-navy/70">{{ $home["why_{$loop->iteration}_text"] }}</p>
                     </div>
                 @endforeach
             </div>
@@ -81,12 +66,12 @@
     {{-- Alur singkat --}}
     <section class="py-20">
         <div class="container-page">
-            <x-section-heading eyebrow="Alur kerja" title="Empat langkah sederhana" />
+            <x-section-heading :eyebrow="$home['steps_eyebrow']" :title="$home['steps_title']" />
             <ol class="mt-12 grid gap-6 md:grid-cols-4">
-                @foreach (['Konsultasi awal', 'Kesepakatan cakupan', 'Proses pendampingan', 'Revisi & selesai'] as $i => $step)
+                @foreach ([1, 2, 3, 4] as $step)
                     <li class="relative card">
-                        <span class="font-heading text-4xl font-extrabold text-mist">0{{ $i + 1 }}</span>
-                        <p class="mt-3 font-heading font-semibold">{{ $step }}</p>
+                        <span class="font-heading text-4xl font-extrabold text-mist">0{{ $step }}</span>
+                        <p class="mt-3 font-heading font-semibold">{{ $home["step_{$step}"] }}</p>
                     </li>
                 @endforeach
             </ol>
@@ -100,7 +85,7 @@
     @if ($testimonials->isNotEmpty())
         <section class="bg-mist-50 py-20">
             <div class="container-page">
-                <x-section-heading eyebrow="Testimoni" title="Kata mereka yang pernah kami dampingi" />
+                <x-section-heading :eyebrow="$home['testimonials_eyebrow']" :title="$home['testimonials_title']" />
                 <div class="mt-12 grid gap-6 md:grid-cols-3">
                     @foreach ($testimonials as $testimonial)
                         <x-testimonial-card :testimonial="$testimonial" />
@@ -115,7 +100,7 @@
         <section class="py-20">
             <div class="container-page">
                 <div class="flex flex-wrap items-end justify-between gap-4">
-                    <x-section-heading eyebrow="Artikel" title="Belajar metodologi & statistik" :center="false" />
+                    <x-section-heading :eyebrow="$home['articles_eyebrow']" :title="$home['articles_title']" :center="false" />
                     <a href="{{ route('articles.index') }}" class="btn-outline">Semua artikel</a>
                 </div>
                 <div class="mt-10 grid gap-6 md:grid-cols-3">
@@ -127,5 +112,5 @@
         </section>
     @endif
 
-    <x-cta />
+    <x-cta :title="$home['cta_title']" :lead="$home['cta_lead']" />
 </x-layout>

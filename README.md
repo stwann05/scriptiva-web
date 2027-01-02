@@ -259,3 +259,16 @@ Pengujian menggunakan transport email array (tidak mengirim email nyata).
 php artisan test --filter=DynamicAdminAccessTest
 php artisan test --filter=WebinarInvoiceTest
 ```
+
+## Halaman utama: slideshow dan panel edit
+
+Menu admin **Halaman Utama** (`/admin/halaman-utama`) mengubah tiga gambar slideshow,
+lama tiap gambar, dan teks setiap bagian. Selama belum pernah disimpan, halaman memakai
+ilustrasi di `public/images/home` dan teks bawaan di `app/Models/HomePage.php`.
+
+Setelah menarik pembaruan ini jalankan `php artisan migrate`, `php artisan storage:link`
+(sekali saja, agar gambar unggahan tampil), dan `npm run build`. Gambar disimpan di
+`storage/app/public/home`, jadi ikut dicadangkan bersama database. Batas unggah 5 MB per gambar;
+pastikan `upload_max_filesize` PHP minimal 5M dan `post_max_size` minimal 16M.
+
+Selain Super Admin, role lain perlu diberi izin **Kelola halaman utama** lewat Kelola Akses.

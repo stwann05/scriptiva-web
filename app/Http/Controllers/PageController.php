@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Article;
 use App\Models\Faq;
+use App\Models\HomePage;
 use App\Models\PortfolioItem;
 use App\Models\Service;
 use App\Models\Testimonial;
@@ -13,7 +14,11 @@ class PageController extends Controller
 {
     public function home(): View
     {
+        $home = HomePage::current();
+
         return view('pages.home', [
+            'home' => $home->values(),
+            'slides' => $home->slides(),
             'services' => Service::active()->get(),
             'testimonials' => Testimonial::visible()->where('is_featured', true)->take(3)->get(),
             'articles' => Article::published()->take(3)->get(),

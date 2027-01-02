@@ -107,6 +107,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/webinar/{webinar}/peserta/{order}/konfirmasi/{event}/email', [Admin\WebinarController::class, 'confirmationEmail'])->middleware('throttle:5,1,confirmation')->name('webinars.orders.confirmation_email');
         Route::patch('/webinar/{webinar}/peserta/{order}', [Admin\WebinarController::class, 'review'])->name('webinars.orders.review');
 
+        Route::get('/halaman-utama', [Admin\HomePageController::class, 'edit'])->name('home.edit');
+        Route::put('/halaman-utama', [Admin\HomePageController::class, 'update'])->name('home.update');
+
         Route::resource('artikel', Admin\ArticleController::class)
             ->except('show')->parameters(['artikel' => 'article'])->names('articles');
 
